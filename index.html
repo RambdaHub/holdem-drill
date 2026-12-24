@@ -145,6 +145,15 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 <style>
 #home{flex:1;overflow-y:auto;min-height:0;padding-bottom:max(20px,env(safe-area-inset-bottom))}
 .brand{font-size:30px;line-height:1.15;font-weight:700;margin:10px 0 2px}
+.seat.hero .bet{left:calc(100% + 7px);top:50%;translate:0 -50%;line-height:1.2;color:var(--ink)}
+.seat.hero .btn-d{left:auto;right:calc(100% + 6px);top:50%;translate:0 -50%;line-height:1}
+.seat.hero b{font-weight:700}
+.me-row{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:6px}
+.me-row[hidden]{display:none}
+.me-row .brand{flex:1;margin:0;white-space:nowrap}
+.me-row button{flex:none;min-height:44px;max-width:150px;padding:0 14px;border-radius:12px;background:var(--panel);font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-row [type=submit]{background:var(--ink);color:#1b1320}
+.me-row input{flex:1;min-width:0;height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);color:var(--ink);font-family:inherit;font-weight:600;font-size:17px}
 #home h2{font-size:16px;font-weight:600;color:var(--dim);margin:16px 0 8px}
 .mode{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;padding:14px 16px;border-radius:16px;margin-bottom:8px;min-height:80px;background:var(--panel)}
 .mode strong{font-size:19px;line-height:1.25}
@@ -167,10 +176,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .tools strong{font-size:17px;line-height:1.25}
 .tools span{word-break:keep-all;font-size:14px;line-height:1.35;color:var(--dim);font-variant-numeric:tabular-nums}
 .mode:not(:disabled):active,.tools button:active{transform:translateY(2px)}
-@media(max-height:640px){.brand{font-size:24px;margin-top:2px}#home h2{margin:10px 0 6px}.mode{min-height:66px;padding:9px 14px}#go-preflop{min-height:96px}.tools button{min-height:56px;padding:7px 12px}.tools span{line-height:1.2}}
+@media(max-height:640px){.brand{font-size:24px}.me-row{margin-top:0}#home h2{margin:10px 0 6px}.mode{min-height:66px;padding:9px 14px}#go-preflop{min-height:96px}.tools button{min-height:56px;padding:7px 12px}.tools span{line-height:1.2}}
 </style>
 <main id="home">
-  <p class="brand">홀덤 실전 드릴</p>
+  <div class="me-row" id="me-row"><p class="brand">홀덤 실전 드릴</p><button id="me-btn" type="button"></button></div>
+  <form class="me-row" id="me-form" autocomplete="off" hidden><input id="me-name" type="text" maxlength="8" placeholder="이름 (최대 8자)" aria-label="내 이름" enterkeyhint="done" autocapitalize="off" spellcheck="false"><button type="submit">저장</button><button type="button" id="me-cancel">취소</button></form>
   <h2>드릴</h2>
   <button class="mode" id="go-preflop"><span id="home-cards" aria-hidden="true"></span><strong>프리플랍</strong><small>RFI · vs 오픈 레인지 훈련</small><span class="tag" id="home-acc">시작</span></button>
   <button class="mode" id="go-flop"><strong>플랍</strong><small>C-Bet · 드로우 · 보드 텍스처</small><span class="tag" id="home-flop">시작</span></button>
@@ -287,9 +297,13 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .board .new{animation:deal .16s ease-out}
 .slot{border-radius:6px;box-shadow:inset 0 0 0 2px #6a4877}
 .bt .seat small{font-variant-numeric:tabular-nums;white-space:nowrap}.bt .seat small b{font-weight:700;color:var(--ink)}.bt .seat.won small b{color:#1b1320}.bt .out small b{color:inherit}
+/* 포지션은 폴드한 자리에서도 흐려지지 않는다 */
+#bt-table .seat .pos{font-weight:700;font-size:16px;letter-spacing:0;color:var(--mix)}#bt-table .seat.open .pos{color:#fff}#bt-table .seat.won .pos,#bt-table .seat.hero .pos{color:#7a2350}
 .bt .seat.lost{opacity:.45}
 .bt .seat .long{font-size:13px;letter-spacing:-.04em}
 .bt .seat:not(.hero){width:74px}.bt .seat small{letter-spacing:-.03em}
+#bt-table .badge{top:41px}#bt-table .seat:not(.hero){width:80px;height:46px;font-size:14px;line-height:1.2}
+@media(max-width:340px){#bt-table .seat:not(.hero){width:74px}#bt-table .seat .pos{font-size:15px}#bt-table .seat.hero{padding:0 11px}#bt-table .hero b:not(.pos){display:inline-block;max-width:92px;overflow:hidden;text-overflow:ellipsis;vertical-align:top}}
 .bt .seat.turn{box-shadow:0 0 0 3px #fff}
 .bt .seat.won{background:var(--ink);color:#1b1320}.bt .seat.won small{color:#4c3f54}
 .badge{position:absolute;left:50%;top:39px;translate:-50% 0;padding:0 7px;border-radius:9px;font-size:13px;line-height:18px;font-weight:700;color:#1b1320;background:#d9cce0}
@@ -337,7 +351,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 <main id="battle" hidden>
   <div class="bar"><div class="seg" role="group" aria-label="모드"><button id="mode-cash" aria-label="봇 캐시">캐시</button><button id="mode-sng" aria-label="봇 싯앤고">싯앤고</button></div>
     <span id="stat-a">손익 <b id="bt-net">0bb</b></span><span id="stat-b">핸드 <b id="bt-hands">0</b></span><button id="sng-new" hidden>새 게임</button>
-    <button id="bt-badges" aria-pressed="true" aria-label="성향 배지">배지</button><button id="bt-hint" aria-pressed="false" aria-label="코치 힌트">힌트</button></div>
+    <button id="bt-badges" aria-pressed="false" aria-label="성향 배지">배지</button><button id="bt-hint" aria-pressed="false" aria-label="코치 힌트">힌트</button></div>
   <div class="table bt" id="bt-table"></div>
   <div class="hint" id="bt-hintbox" hidden></div>
   <section class="panel" id="bt-panel" aria-live="polite"></section>
@@ -2152,7 +2166,7 @@ const Store = (() => {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
   const BATTLE_KEY = "holdem-drill:battle:v1";
-  let battle = { hands: 0, net: 0, badges: true, hint: false }; // net은 칩 단위 (1bb = 10)
+  let battle = { hands: 0, net: 0, badges: false, hint: false }; // net은 칩 단위 (1bb = 10)
   try { battle = { ...battle, ...JSON.parse(localStorage.getItem(BATTLE_KEY)) }; } catch {}
   function setBattle(patch) { battle = { ...battle, ...patch }; try { localStorage.setItem(BATTLE_KEY, JSON.stringify(battle)); } catch {} }
 
@@ -2486,6 +2500,10 @@ const Sng = (() => {
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(UI_KEY)) }; } catch {}
   function setPref(patch) { prefs = { ...prefs, ...patch }; try { localStorage.setItem(UI_KEY, JSON.stringify(prefs)); } catch {} }
 
+  /* 내 이름: 비어 있으면 "나"로 표시한다. 화면에 HTML로 들어가므로 꺼낼 때 이스케이프한다. */
+  const cleanName = v => typeof v === "string" ? [...v.replace(/\s+/g, " ").trim()].slice(0, 8).join("").trim() : "";
+  const myName = () => cleanName(prefs.myName).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
   /* RNG: 새 핸드마다 1~100. 꺼져 있어도 굴려 두어 중간에 켜면 바로 보인다. */
   const rolls = {};
   const roll = table => { rolls[table] = 1 + Math.floor(Math.random() * 100); };
@@ -2658,8 +2676,17 @@ const Sng = (() => {
   }
 
   /* 홈: 기록은 읽기만 한다 */
+  /** 제목 줄과 이름 입력 줄을 바꿔 보여 준다. */
+  function editName(open) {
+    $("me-row").hidden = open;
+    $("me-form").hidden = !open;
+    if (open) { $("me-name").value = cleanName(prefs.myName); $("me-name").focus(); $("me-name").select(); }
+  }
   function renderHome() {
     const { total, ok } = Store.stats;
+    $("me-btn").textContent = cleanName(prefs.myName) || "이름 정하기";
+    $("me-btn").setAttribute("aria-label", cleanName(prefs.myName) ? `내 이름 ${cleanName(prefs.myName)}, 바꾸기` : "이름 정하기");
+    editName(false);
     $("home-acc").textContent = total ? `정답률 ${Math.round(ok / total * 100)}%` : "시작";
     $("home-flop").textContent = Flop.stats.total ? `정답률 ${acc(Flop.stats)}` : "시작";
     $("home-tr").textContent = TurnRiver.stats.total ? `정답률 ${acc(TurnRiver.stats)}` : "시작";
@@ -2723,7 +2750,7 @@ const Sng = (() => {
   const bbs = c => inBB(c) + "bb";
   const netText = c => (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) / Game.BB + "bb"; // 캐시 누적 손익 (1bb = 10칩 고정)
   const signed = c => (c > 0 ? "+" : c < 0 ? "−" : "") + bbs(Math.abs(c));
-  const who = seat => seat === HERO ? "나" : `${bt.g.players[seat].pos} ${bt.names[seat]}` + (Store.battle.badges ? ` ${bt.styles[seat]}` : "");
+  const who = seat => seat === HERO ? myName() || "나" : `${bt.g.players[seat].pos} ${bt.names[seat]}` + (Store.battle.badges ? ` ${bt.styles[seat]}` : "");
   const actText = e => `${ACT_KO[e.type]}${["bet", "raise"].includes(e.type) ? ` ${bbs(e.to)}` : e.type === "call" ? ` ${bbs(e.toCall)}` : ""}${e.allin ? " (올인)" : ""}`;
 
   function newHand() {
@@ -2860,9 +2887,12 @@ const Sng = (() => {
       const cls = [me ? "hero" : p.gone || (g.over && !p.stack) ? "out lost" : p.folded ? "out" : won ? "won" : p.last === "raise" || p.last === "bet" ? "open" : "", !g.over && g.toAct === i ? "turn" : ""].join(" ");
       const line = p.gone || (g.over && !p.stack) ? "탈락" : p.folded ? "폴드" : p.allin && !g.over ? "올인" : inBB(p.stack);
       const cards = !me && res?.showdown && !p.folded ? `<div class="mini ${["", "", "outl", "side", "outr", ""][i]}">${p.hole.map(cardHTML).join("")}</div>` : "";
-      html += `<div class="seat ${cls}" style="${at(SEATS[i])}">${me ? `${p.pos} · ${inBB(p.stack)}` : `<span class="${bt.names[i].length > 4 ? "long" : ""}">${bt.names[i]}</span><small><b>${p.pos || ""}</b> ${line}</small>${showBadge && !p.gone ? `<span class="badge ${bt.styles[i]}">${bt.styles[i]}</span>` : ""}`}${cards}</div>`;
-      if (!g.over && (p.bet || p.last === "check")) html += `<div class="bet ${p.last === "raise" || p.last === "bet" ? "big" : ""}" style="${at(BT_BETS[i])}">${p.bet ? `<i></i>${inBB(p.bet)}` : "체크"}</div>`;
-      if (i === g.button) html += `<div class="btn-d" style="${at(BT_DEALER[i])}" aria-label="딜러 버튼">D</div>`;
+      // 이름이 있으면 이름표가 길어지므로 내 베팅과 딜러 버튼은 이름표 양 끝에 붙인다
+      const named = me && !!myName();
+      const bet = !g.over && (p.bet || p.last === "check") ? `<div class="bet ${p.last === "raise" || p.last === "bet" ? "big" : ""}" ${named ? "" : `style="${at(BT_BETS[i])}"`}>${p.bet ? `<i></i>${inBB(p.bet)}` : "체크"}</div>` : "";
+      const dealer = i === g.button ? `<div class="btn-d" ${named ? "" : `style="${at(BT_DEALER[i])}"`} aria-label="딜러 버튼">D</div>` : "";
+      html += `<div class="seat ${cls}" style="${at(SEATS[i])}">${me ? `${myName() && `<b>${myName()}</b> `}<b class="pos">${p.pos}</b> · ${inBB(p.stack)}${named ? bet + dealer : ""}` : `<span class="${bt.names[i].length > 4 ? "long" : ""}">${bt.names[i]}</span><small><b class="pos">${p.pos || ""}</b> ${line}</small>${showBadge && !p.gone ? `<span class="badge ${bt.styles[i]}">${bt.styles[i]}</span>` : ""}`}${cards}</div>`;
+      if (!named) html += bet + dealer;
     });
     const hero = g.players[HERO];
     $("bt-table").innerHTML = html + `<div class="hand ${bt.fresh ? "deal" : ""} ${hero.folded ? "gone" : ""}">${hero.hole.map(cardHTML).join("")}</div>`;
@@ -3531,6 +3561,10 @@ const Sng = (() => {
   $("go-sng").addEventListener("click", () => { setMode("sng"); $("tab-battle").click(); });
   $("tab-home").addEventListener("click", () => { state.review = null; state.tab = "home"; setView(); });
   // 홈의 버튼은 상단 탭과 같은 동작을 쓴다
+  $("me-btn").addEventListener("click", () => editName(true));
+  $("me-cancel").addEventListener("click", () => { editName(false); $("me-btn").focus(); });
+  $("me-name").addEventListener("keydown", e => { if (e.key === "Escape" && !e.isComposing) $("me-cancel").click(); });
+  $("me-form").addEventListener("submit", e => { e.preventDefault(); setPref({ myName: cleanName($("me-name").value) }); renderHome(); $("me-btn").focus(); });
   for (const [from, to] of [["go-preflop", "tab-drill"], ["go-lab", "tab-lab"], ["go-notes", "tab-notes"]]) $(from).addEventListener("click", () => $(to).click());
   $("tab-drill").addEventListener("click", () => {
     if (state.tab === "drill") return;
