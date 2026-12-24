@@ -307,11 +307,12 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #bt-panel .ask p{grid-column:1;margin-top:1px}
 .to-lab{min-height:44px;padding:0 14px;border-radius:10px;background:var(--felt);font-size:15px;font-weight:600;white-space:nowrap}
 .ask .to-lab{grid-column:2;grid-row:1/3}
-.sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 8px}
-.sizes button{min-height:44px;padding:0;border-radius:10px;background:var(--panel);color:var(--dim);font-weight:600;font-size:15px}
-.sizes button[aria-pressed=true]{background:#5a2436;color:#fff;box-shadow:inset 0 0 0 2px var(--raise)}
-.sizes button:disabled{opacity:.4;cursor:default}
-#bt-panel .acts button{height:72px;font-size:18px}
+.sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto}
+.sizes button{height:54px;padding:0;border-radius:13px;background:var(--raise);color:#fff;font-weight:700;font-size:17px;line-height:1.15;box-shadow:inset 0 -4px 0 #0003}
+.sizes button:active{transform:translateY(2px);box-shadow:none}
+.sizes small{display:block;font-weight:500;font-size:14px;font-variant-numeric:tabular-nums}
+.sizes .back{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+#bt-panel .acts button{height:116px;font-size:18px}
 .result{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;word-break:keep-all}
 .result b{font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
 .result span{font-size:15px;color:var(--dim)}
@@ -331,7 +332,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .log .graded.Blunder em{color:#ffd9d3}
 @media(max-height:690px){.bt{min-height:222px}.bt .hand .card{height:54px}.hint{margin-top:2px;padding:6px 10px;font-size:13px;line-height:1.4}
 #bt-panel{min-height:0;padding:6px 0 8px}#bt-panel .ask{display:flex;align-items:baseline;gap:8px}#bt-panel .ask h2{font-size:17px;flex:none}.ask .to-lab{order:3;margin-left:auto;min-height:40px}#bt-panel .ask p{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sizes{margin:6px 0}#bt-panel .acts button{height:56px}#bt-panel .next{min-height:52px;margin-top:8px}}
+.sizes{gap:6px}.sizes button{height:51px}#bt-panel .acts{margin-top:6px}#bt-panel .sizes{margin-top:6px}#bt-panel .acts button{height:108px}#bt-panel .next{min-height:52px;margin-top:8px}}
 </style>
 <main id="battle" hidden>
   <div class="bar"><div class="seg" role="group" aria-label="모드"><button id="mode-cash" aria-label="봇 캐시">캐시</button><button id="mode-sng" aria-label="봇 싯앤고">싯앤고</button></div>
@@ -2694,7 +2695,7 @@ const Sng = (() => {
      Game이 진행을, Bots가 판단을 맡고 여기서는 속도와 화면만 다룬다.
      나는 항상 0번 자리, 봇은 1~5번 자리에 고정되고 버튼만 돈다. */
   const HERO = 0, PACE = { bot: 480, street: 620, away: 130 };
-  const bt = { g: null, timer: 0, button: Math.floor(Math.random() * 6), size: 1, turnAt: 0, review: null, boardSeen: 0, fresh: false,
+  const bt = { g: null, timer: 0, button: Math.floor(Math.random() * 6), picking: false, turnAt: 0, review: null, boardSeen: 0, fresh: false,
     mode: "cash", over: null, level: null, ungraded: null, leaks: [], names: [], styles: [] };
   /* 캐시와 싯앤고는 각자 진행 중인 핸드를 갖는다. 모드를 바꾸면 통째로 갈아 끼운다. */
   const saved = {};
@@ -2704,7 +2705,7 @@ const Sng = (() => {
     if (mode === bt.mode) return;
     clearTimeout(bt.timer);
     saved[bt.mode] = keep();
-    Object.assign(bt, saved[mode] || { g: null, size: 1, turnAt: 0, review: null, boardSeen: 0, fresh: false, over: null, level: null, ungraded: null, leaks: [], names: [], styles: [] }, { mode });
+    Object.assign(bt, saved[mode] || { g: null, picking: false, turnAt: 0, review: null, boardSeen: 0, fresh: false, over: null, level: null, ungraded: null, leaks: [], names: [], styles: [] }, { mode });
     if (!bt.names.length && mode === "cash") seat(Bots.deal());
     if (!bt.names.length && Sng.game) seat(Sng.game.cast);
     setPref({ botMode: mode });
@@ -2750,7 +2751,7 @@ const Sng = (() => {
     if (g.over) endHand();
     else if (g.toAct === HERO) startTurn();
   }
-  function startTurn() { bt.turnAt = performance.now(); bt.size = 1; if (bt.g.street === "preflop") bt.size = 0; }
+  function startTurn() { bt.turnAt = performance.now(); bt.picking = false; }
 
   /* 프리플랍에서 33%는 미니멈 레이즈보다 작으므로 그 자리에 표준 사이즈를 둔다 */
   function sizeOptions(g) {
@@ -2766,7 +2767,16 @@ const Sng = (() => {
       { name: "50%", to: pct(0.5) }, { name: "75%", to: pct(0.75) }, { name: "Pot", to: pct(1) }, { name: "올인", to: l.maxTo }];
   }
 
-  function heroAct(type) {
+  /** 사이즈 선택 화면 열기/닫기. turnAt을 새로 찍어, 연타가 새로 뜬 버튼에 눌리는 것을 막는다. */
+  function pickSize(open) {
+    const g = bt.g;
+    if (!g || g.over || g.toAct !== HERO || bt.picking === open || performance.now() - bt.turnAt < 200 || (open && !Game.legal(g).canRaise)) return;
+    bt.picking = open;
+    bt.turnAt = performance.now();
+    renderTurn();
+  }
+  /** type = "fold" | "call" | "raise". raise는 sizeOptions의 몇 번째 사이즈인지 size로 받는다. */
+  function heroAct(type, size) {
     const g = bt.g;
     if (!g || g.over || g.toAct !== HERO || performance.now() - bt.turnAt < 200) return;
     const l = Game.legal(g), hole = g.players[HERO].hole;
@@ -2780,8 +2790,9 @@ const Sng = (() => {
       bt.review = { sc, action: type, res, text: Coach.comment(sc, type, res) };
     }
     const strength = g.board.length ? Engine.handStrength(hole, g.board).label : Engine.normalizeHand(...hole);
-    const entry = Game.act(g, type, type === "raise" ? sizeOptions(g)[bt.size].to : undefined);
+    const entry = Game.act(g, type, type === "raise" ? sizeOptions(g)[size].to : undefined);
     entry.strength = strength;
+    bt.picking = false;
     if (g.toAct === HERO) startTurn();
     renderBattle();
     schedule();
@@ -2876,16 +2887,14 @@ const Sng = (() => {
       $("bt-panel").innerHTML = `<div class="ask"><h2>폴드했다</h2><p>${last ? `${who(last.seat)} ${actText(last)}` : ""}</p></div><button class="next" data-skip>바로 결과 보기</button>`;
       return;
     }
-    const opts = mine && l.canRaise ? sizeOptions(g) : null, names = g.street === "preflop" ? ["표준", "50%", "75%", "Pot", "올인"] : ["33%", "50%", "75%", "Pot", "올인"];
-    const to = opts && opts[bt.size].to;
-    const title = !mine ? "상대 차례" : l.canCheck ? `${Game.STREET_KO[g.street]}, 체크할 수 있다` : `${Game.STREET_KO[g.street]}, 콜 ${bbs(l.toCall)}`;
+    const canRaise = mine && l.canRaise, picking = canRaise && bt.picking, verb = g.currentBet ? "Raise" : "Bet";
+    const title = picking ? `${verb} 크기 선택` : !mine ? "상대 차례" : l.canCheck ? `${Game.STREET_KO[g.street]}, 체크할 수 있다` : `${Game.STREET_KO[g.street]}, 콜 ${bbs(l.toCall)}`;
     $("bt-panel").innerHTML = `<div class="ask"><h2>${title}</h2><p>${last ? `${who(last.seat)} ${actText(last)}` : bt.mode === "sng" ? levelText(bt.level) : "블라인드 0.5 / 1bb"}</p>${mine ? `<button class="to-lab" data-lab>분석</button>` : ""}</div>
-      <div class="sizes">${names.map((n, i) => `<button data-size="${i}" aria-pressed="${!!opts && i === bt.size}" ${opts ? "" : "disabled"}>${n}</button>`).join("")}</div>
-      <div class="acts">
+      ${picking ? `<div class="sizes">${sizeOptions(g).map((o, i) => `<button data-size="${i}">${o.name}<small>${bbs(o.to)}</small></button>`).join("")}<button class="back" data-back>취소</button></div>` : `<div class="acts">
         <button class="a-fold" data-bt="fold" ${mine && !l.canCheck ? "" : "disabled"}>Fold</button>
         <button class="a-call" data-bt="call" ${mine ? "" : "disabled"}>${mine && l.canCheck ? "Check" : `Call<small>${mine ? bbs(l.toCall) : "–"}</small>`}</button>
-        <button class="a-raise" data-bt="raise" ${opts ? "" : "disabled"}>${g.currentBet ? "Raise" : "Bet"}<small>${opts ? (to === l.maxTo ? "올인 " : "") + bbs(to) : "–"}</small></button>
-      </div>`;
+        <button class="a-raise" data-pick ${canRaise ? "" : "disabled"}>${verb}</button>
+      </div>`}`;
   }
 
   function renderReview() {
@@ -2999,7 +3008,9 @@ const Sng = (() => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.bt) heroAct(b.dataset.bt);
-    else if (b.dataset.size) { bt.size = +b.dataset.size; renderTurn(); }
+    else if (b.dataset.size) heroAct("raise", +b.dataset.size);
+    else if ("pick" in b.dataset) pickSize(true);
+    else if ("back" in b.dataset) pickSize(false);
     else if ("lab" in b.dataset) analyzeHand();
     else if (b.dataset.leakAt) analyzeHand(bt.g.log[b.dataset.leakAt]);
     else if ("skip" in b.dataset) skipToEnd();
@@ -3024,9 +3035,11 @@ const Sng = (() => {
   $("tab-battle").addEventListener("click", () => { if (state.tab === "battle") return; state.review = null; state.tab = "battle"; setView(); });
   addEventListener("keydown", e => {
     if (state.tab !== "battle" || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-    const k = e.key.toLowerCase(), type = { f: "fold", c: "call", r: "raise" }[k];
-    if (type) heroAct(type);
-    else if ("12345".includes(k) && !$("bt-panel").querySelector(`[data-size="${k - 1}"]`)?.disabled) $("bt-panel").querySelector(`[data-size="${k - 1}"]`)?.click();
+    const k = e.key.toLowerCase(), type = { f: "fold", c: "call" }[k];
+    // 사이즈를 고르는 중에는 1~5와 Esc만 받는다
+    if (bt.picking && k !== " ") { if (/^[1-5]$/.test(k)) heroAct("raise", k - 1); else if (k === "escape") pickSize(false); }
+    else if (k === "r") pickSize(true);
+    else if (type) heroAct(type);
     else if (k === " " && !e.target.closest("button")) { e.preventDefault(); $("bt-panel").querySelector("[data-deal],[data-skip],[data-newgame]")?.click(); }
   });
 
