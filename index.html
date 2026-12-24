@@ -1334,8 +1334,8 @@ const Bots = (() => {
 
   /* 봇 캐릭터 20명: 성향마다 2명 */
   const CAST = Object.entries({
-    TAG: ["그라인더", "밸런스"], Nit: ["폴드장인", "AA만침"], LAG: ["스퀴즈", "배럴러"], Station: ["콜머신", "리버콜"], Maniac: ["올인요정", "오버벳"],
-    Rock: ["스톤월", "철벽"], Fish: ["림퍼", "루즈콜"], Reg: ["레귤러", "솔버충"], Bully: ["투배럴", "어그로"], Trapper: ["슬로우", "체크레이즈"]
+    TAG: ["밤하늘", "유자차"], Nit: ["소나무", "모래알"], LAG: ["구름빵", "돌고래"], Station: ["새벽달", "비둘기"], Maniac: ["감자튀김", "콩나물"],
+    Rock: ["고구마", "수박씨"], Fish: ["북극곰", "종이배"], Reg: ["라떼한잔", "바람결"], Bully: ["도토리", "호두과자"], Trapper: ["파도소리", "달팽이"]
   }).flatMap(([style, names]) => names.map(name => ({ name, style })));
   /** 서로 다른 캐릭터 5명 */
   const deal = (rng = Math.random) => Engine.shuffle(CAST, rng).slice(0, 5);
