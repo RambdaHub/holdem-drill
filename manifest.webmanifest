@@ -1,6 +1,6 @@
 {
-  "name": "홀덤 실전 드릴",
-  "short_name": "홀덤 드릴",
+  "name": "NutLab · 너트랩",
+  "short_name": "NutLab",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
