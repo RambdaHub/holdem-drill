@@ -270,7 +270,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 <style>
 #battle{flex:1;display:flex;flex-direction:column;min-height:0}
 #battle .bar{gap:6px;white-space:nowrap}
-#battle .bar button{margin:0;padding:0 9px;color:var(--dim);font-weight:600;flex:none}
+#battle .bar button{margin:0;padding:0 8px;color:var(--dim);font-weight:600;flex:none}
 #battle .bar>span{font-size:13px;line-height:1.2}#battle .bar>span b{display:block;font-size:15px}#battle .bar #stat-a{margin-left:4px}
 #battle .bar #bt-badges{margin-left:auto}
 .seg{display:flex;flex:none;border-radius:10px;background:var(--panel)}
@@ -288,6 +288,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .slot{border-radius:6px;box-shadow:inset 0 0 0 2px #6a4877}
 .bt .seat small{font-variant-numeric:tabular-nums;white-space:nowrap}.bt .seat small b{font-weight:700;color:var(--ink)}.bt .seat.won small b{color:#1b1320}.bt .out small b{color:inherit}
 .bt .seat.lost{opacity:.45}
+.bt .seat .long{font-size:13px;letter-spacing:-.04em}
 .bt .seat:not(.hero){width:74px}.bt .seat small{letter-spacing:-.03em}
 .bt .seat.turn{box-shadow:0 0 0 3px #fff}
 .bt .seat.won{background:var(--ink);color:#1b1320}.bt .seat.won small{color:#4c3f54}
@@ -319,6 +320,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .log{list-style:none;margin:8px 0 10px;max-height:min(30vh,210px);overflow-y:auto;font-size:14px;line-height:1.4}
 .log li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid var(--line);word-break:keep-all}
 .log li>span:first-child{color:var(--dim)}
+.log .up strong{color:var(--mix)}
 .log strong{font-weight:600}.log em{font-style:normal;color:var(--dim)}
 .log .graded{border:0;border-radius:10px;padding:8px 10px;margin-bottom:4px;background:var(--panel);grid-template-columns:minmax(0,1fr)}
 .log .graded.Blunder{background:#57211f}
@@ -1135,7 +1137,7 @@ const Ranges = (() => {
 <script>
 /* ═══════════════════════════════════════════════════════════════
    game.js : 6-Max 노리밋 한 핸드의 진행 (블라인드, 베팅, 사이드팟, 쇼다운)
-   DOM과 봇 성향을 모른다. 금액은 정수 칩, 1bb = 10칩.
+   DOM과 봇 성향을 모른다. 금액은 정수 칩, 시작 블라인드는 1bb = 10칩이고 핸드마다 g.bb로 바뀔 수 있다.
    캐시는 매 핸드 100bb로 다시 채우고(100bb 레인지로 복기하기 위해서다), 싯앤고는 stacks로 이어 간다.
    흐름: create → (toAct가 있으면 act, null이면 advance) 반복 → over
    ═══════════════════════════════════════════════════════════════ */
@@ -1146,20 +1148,20 @@ const Game = (() => {
   const STREETS = ["preflop", "flop", "turn", "river"];
   const STREET_KO = { preflop: "프리플랍", flop: "플랍", turn: "턴", river: "리버" };
 
-  /** stacks = 자리별 시작 칩 (생략하면 모두 100bb). 0인 자리는 탈락자로 보고 카드를 주지 않는다. */
-  function create({ button, rng = Math.random, stacks }) {
+  /** stacks = 자리별 시작 칩 (생략하면 모두 100bb), bb = 이 핸드의 빅블라인드 칩 (짝수). 0인 자리는 탈락자로 보고 카드를 주지 않는다. */
+  function create({ button, rng = Math.random, stacks, bb = BB }) {
     const start = Array.from({ length: 6 }, (_, seat) => stacks?.[seat] ?? STACK), seats = start.flatMap((x, seat) => x > 0 ? [seat] : []);
     const names = FROM_BUTTON[seats.length], first = seats.indexOf(button);
     if (!names || first < 0) throw Error("두 명 이상이 필요하고 버튼은 살아 있는 자리여야 한다");
     const posOf = Object.fromEntries(seats.map((seat, i) => [seat, names[(i - first + seats.length) % seats.length]]));
     const deck = Engine.shuffle(Engine.createDeck(), rng);
-    const g = { street: "preflop", board: [], deck, button, currentBet: BB, minRaise: BB, raises: 0, aggressor: null, log: [], toAct: null, over: false, result: null, start, headsUp: seats.length === 2 };
+    const g = { street: "preflop", board: [], deck, button, bb, currentBet: bb, minRaise: bb, raises: 0, aggressor: null, log: [], toAct: null, over: false, result: null, start, headsUp: seats.length === 2 };
     g.players = Array.from({ length: 6 }, (_, seat) => ({
       seat, gone: !posOf[seat], pos: posOf[seat] || null, stack: start[seat], hole: posOf[seat] ? [deck.pop(), deck.pop()] : [],
       bet: 0, total: 0, folded: !posOf[seat], allin: false, acted: false, last: null
     }));
-    put(at(g, "SB"), BB / 2);
-    put(at(g, "BB"), BB);
+    put(at(g, "SB"), bb / 2);
+    put(at(g, "BB"), bb);
     g.toAct = nextToAct(g, at(g, "BB").seat);
     return g;
   }
@@ -1219,7 +1221,7 @@ const Game = (() => {
     g.street = STREETS[STREETS.indexOf(g.street) + 1];
     g.board.push(...Array.from({ length: g.street === "flop" ? 3 : 1 }, () => g.deck.pop()));
     g.players.forEach(p => { p.bet = 0; p.acted = false; if (!p.folded) p.last = null; });
-    g.currentBet = 0; g.minRaise = BB; g.raises = 0; g.aggressor = null;
+    g.currentBet = 0; g.minRaise = g.bb; g.raises = 0; g.aggressor = null;
     g.toAct = nextToAct(g, g.button);
   }
 
@@ -1268,7 +1270,7 @@ const Game = (() => {
     if (acts.some(e => e.seat === seat) || acts.some(e => e.type === "call")) return null;
     const raised = acts.filter(e => e.type === "raise");
     if (!raised.length) return Ranges.byId[p.pos + "_RFI"] || null;
-    if (raised.length > 1 || raised[0].to > 3 * BB) return null; // 레인지는 2.5bb 오픈 기준
+    if (raised.length > 1 || raised[0].to > 3 * g.bb) return null; // 레인지는 2.5bb 오픈 기준
     return Ranges.byId[`${p.pos}_vs_${raised[0].pos}`] || null;
   }
 
@@ -1277,7 +1279,7 @@ const Game = (() => {
     const raised = g.log.filter(e => e.type === "raise");
     if (raised.length > 1) return "3벳 이상 상황은 레인지 데이터에 없어 채점하지 않았다.";
     if (g.log.some(e => e.type === "call")) return "앞에 콜/림프가 있어 단일 오픈 레인지로 채점하지 않았다.";
-    if (raised.length && raised[0].to > 3 * BB) return "3bb 초과 오픈이라 표준 레인지(2.5~3bb)로 채점하지 않았다.";
+    if (raised.length && raised[0].to > 3 * g.bb) return "3bb 초과 오픈이라 표준 레인지(2.5~3bb)로 채점하지 않았다.";
     return null;
   }
 
@@ -1332,8 +1334,8 @@ const Bots = (() => {
 
   /* 봇 캐릭터 20명: 성향마다 2명 */
   const CAST = Object.entries({
-    TAG: ["민수", "지현"], Nit: ["영수", "정희"], LAG: ["태호", "수진"], Station: ["덕배", "순이"], Maniac: ["번개", "불나방"],
-    Rock: ["석우", "영자"], Fish: ["철구", "복순"], Reg: ["도윤", "서연"], Bully: ["강산", "유리"], Trapper: ["선호", "은비"]
+    TAG: ["그라인더", "밸런스"], Nit: ["폴드장인", "AA만침"], LAG: ["스퀴즈", "배럴러"], Station: ["콜머신", "리버콜"], Maniac: ["올인요정", "오버벳"],
+    Rock: ["스톤월", "철벽"], Fish: ["림퍼", "루즈콜"], Reg: ["레귤러", "솔버충"], Bully: ["투배럴", "어그로"], Trapper: ["슬로우", "체크레이즈"]
   }).flatMap(([style, names]) => names.map(name => ({ name, style })));
   /** 서로 다른 캐릭터 5명 */
   const deal = (rng = Math.random) => Engine.shuffle(CAST, rng).slice(0, 5);
@@ -1342,14 +1344,39 @@ const Bots = (() => {
   const presetOf = style => NEAREST[style] || style;
   const between = ([a, b], rng) => a + (b - a) * rng();
 
+  /* 숏스택(12bb 이하)의 올인/폴드. PUSH = 10bb에서 처음 올인할 만한 상위 %, 성향의 오픈 폭과 절반씩 섞는다.
+     캐시는 늘 100bb라 여기 걸리지 않는다. */
+  const SHORT = 12, PUSH = { UTG: 12, HJ: 16, CO: 22, BTN: 32, SB: 45 }, PUSH_DUEL = 58;
+  const pushWidth = (g, pos, st) => ((g.headsUp ? PUSH_DUEL : PUSH[pos] ?? 25) + (st ? (st.open[pos] ?? st.open.CO) * (g.headsUp ? 1.6 : 1) : g.headsUp ? PUSH_DUEL : PUSH[pos] ?? 25)) / 2;
+  function shortStack(g, p, st, l, pct, raises, limpers) {
+    const live = Game.alive(g), last = raises.at(-1), deepest = Math.max(...live.filter(o => o !== p).map(o => o.stack + o.bet));
+    const depth = Math.min(l.maxTo, deepest) / g.bb, shove = last?.allin && last.to <= SHORT * g.bb;
+    if (depth > SHORT && !shove) return null;
+    const pass = { type: l.canCheck ? "call" : "fold" }, jam = { type: "raise", to: l.maxTo };
+    if (!last) {
+      if (p.pos === "BB" && !limpers) return pass;
+      return pct <= pushWidth(g, p.pos, st) * (depth <= 6 ? 1.25 : 1) * (limpers ? 0.8 : 1) ? jam : pass;
+    }
+    // 필요 에퀴티가 낮을수록, 상대의 올인 폭이 넓을수록 넓게 받는다
+    const others = live.some(o => o !== p && !o.allin && !o.acted && o.pos !== "BB" && p.pos !== "BB");
+    const width = pushWidth(g, last.pos) * Math.min(1.3, Math.max(0.3, 1.45 - 2 * l.odds)) * (1 + st.stick * 1.5) * (raises.length > 1 ? 0.5 : 1) * (others ? 0.7 : 1);
+    if (pct > width) return pass;
+    return l.canRaise && depth <= SHORT && !last.allin ? jam : { type: "call" };
+  }
+
   function preflop(g, p, st, rng) {
-    const l = Game.legal(g), BB = Game.BB, hand = Engine.normalizeHand(...p.hole), pct = Engine.PERCENTILE[hand];
+    const l = Game.legal(g), BB = g.bb, hand = Engine.normalizeHand(...p.hole), pct = Engine.PERCENTILE[hand];
     const raises = g.log.filter(e => e.type === "raise"), limpers = g.log.filter(e => e.type === "call" && e.to === BB).length;
     const passive = () => ({ type: l.canCheck ? "call" : "fold" });
 
+    const short = shortStack(g, p, st, l, pct, raises, limpers);
+    if (short) return short;
+    // 둘만 남으면 블라인드를 훨씬 자주 내므로 폭을 넓힌다
+    const duel = g.headsUp ? 1.6 : 1;
+
     if (!raises.length) {
       const spot = Game.spotFor(g);
-      const open = st.openTable && spot ? rng() * 100 < spot.table[hand].raise : pct <= (st.open[p.pos] ?? st.open.CO) * (limpers ? 0.65 : 1);
+      const open = st.openTable && spot ? rng() * 100 < spot.table[hand].raise : pct <= Math.min(88, (st.open[p.pos] ?? st.open.CO) * duel) * (limpers ? 0.65 : 1);
       // sbOpen이 있으면 SB 오픈을 고정한다 (BB_vs_SB 레인지가 3bb 기준)
       if (open && p.pos === "SB" && st.sbOpen) return { type: "raise", to: (st.sbOpen + limpers) * BB };
       if (open) return { type: "raise", to: (Math.round(between(st.openTo, rng) * 2) / 2 + limpers + (p.pos === "SB" ? 0.5 : 0)) * BB };
@@ -1367,7 +1394,7 @@ const Bots = (() => {
       }
       // 큰 오픈일수록 콜 폭을 좁힌다
       const price = Math.min(1, 3 * BB / last.to) ** (st.sticky ? 0.3 : 0.8);
-      const callWidth = (p.pos === "BB" ? st.bbCall : st.call) * price;
+      const callWidth = Math.min(85, (p.pos === "BB" ? st.bbCall : st.call) * (g.headsUp ? 1.4 : 1)) * price;
       const light = hand[2] === "s" && pct < 45 && rng() < st.light;
       if (pct <= st.three || light) return { type: "raise", to };
       return pct <= callWidth ? { type: "call" } : passive();
@@ -1591,7 +1618,7 @@ const Coach = (() => {
   function hint(g, seat, styles) {
     const p = g.players[seat], l = Game.legal(g, seat), pre = g.street === "preflop";
     const foes = Game.alive(g).filter(o => o.seat !== seat);
-    const odds = l.toCall ? `팟 오즈: ${l.toCall / Game.BB}bb 콜에 필요 에퀴티 ${Math.round(l.odds * 100)}%` : "팟 오즈: 콜 비용 없음";
+    const odds = l.toCall ? `팟 오즈: ${Math.round(l.toCall / g.bb * 10) / 10}bb 콜에 필요 에퀴티 ${Math.round(l.odds * 100)}%` : "팟 오즈: 콜 비용 없음";
     let hand;
     if (pre) {
       const h = Engine.normalizeHand(...p.hole);
@@ -2384,7 +2411,7 @@ const StatsDetail = (() => {
 <script>
 /* ═══════════════════════════════════════════════════════════════
    sng.js : 봇 싯앤고의 진행 상태와 기록. 핸드 하나의 진행은 Game이 맡는다.
-   저장 키 holdem-drill:sng:v1 = { stats: { played, won }, game: null | { stacks[6], hands, button, cast[5]: { name, style } } }
+   저장 키 holdem-drill:sng:v1 = { stats: { played, won }, game: null | { stacks[6](칩), hands, base(레벨 1이 시작된 핸드), button, cast[5]: { name, style } } }
    핸드가 끝날 때 저장하므로, 핸드 도중 새로고침하면 그 핸드를 시작하기 전 스택에서 이어진다.
    ═══════════════════════════════════════════════════════════════ */
 const Sng = (() => {
@@ -2393,15 +2420,29 @@ const Sng = (() => {
   try {
     const old = JSON.parse(localStorage.getItem(KEY)), g = old?.game;
     if (old) data.stats = { ...data.stats, ...old.stats };
-    if (g && g.stacks?.length === SEATS && g.stacks[0] > 0 && g.stacks.reduce((a, b) => a + b, 0) === SEATS * Game.STACK && g.cast?.length === 5 && g.cast.every(c => Bots.STYLES[c.style])) data.game = g;
+    if (g && g.stacks?.length === SEATS && g.stacks[0] > 0 && g.stacks.reduce((a, b) => a + b, 0) === SEATS * Game.STACK && g.cast?.length === 5 && g.cast.every(c => Bots.STYLES[c.style])) {
+      // 블라인드 상승이 없던 때 저장한 판은 지금부터 레벨 1로 센다
+      g.base ??= g.hands;
+      // 예전 이름으로 저장된 캐릭터는 같은 성향의 새 닉네임으로 바꾼다
+      const used = new Set(g.cast.map(c => c.name));
+      for (const c of g.cast) if (!Bots.CAST.some(x => x.name === c.name)) { c.name = Bots.CAST.find(x => x.style === c.style && !used.has(x.name)).name; used.add(c.name); }
+      data.game = g;
+    }
   } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+  /* 블라인드 레벨: 10핸드마다 오른다. 값은 시작 빅블라인드의 배수 */
+  const LEVELS = [1, 2, 3, 4, 6, 8, 10, 15, 20, 30, 40, 60], EVERY = 10;
+  /** 지금 판의 레벨 → { no, bb(칩), left(다음 상승까지 핸드 수, 마지막 레벨이면 null) } */
+  function level(g = data.game) {
+    const done = g.hands - (g.base || 0), i = Math.min(LEVELS.length - 1, Math.floor(done / EVERY));
+    return { no: i + 1, bb: LEVELS[i] * Game.BB, times: LEVELS[i], left: i === LEVELS.length - 1 ? null : EVERY - done % EVERY };
+  }
   const alive = g => g.stacks.flatMap((x, seat) => x > 0 ? [seat] : []);
 
   /** 5명을 새로 뽑아 100bb씩으로 시작 */
   function start(rng = Math.random) {
     data.stats.played++;
-    data.game = { stacks: Array(SEATS).fill(Game.STACK), hands: 0, button: Math.floor(rng() * SEATS), cast: Bots.deal(rng) };
+    data.game = { stacks: Array(SEATS).fill(Game.STACK), hands: 0, base: 0, button: Math.floor(rng() * SEATS), cast: Bots.deal(rng) };
     save();
     return data.game;
   }
@@ -2420,7 +2461,7 @@ const Sng = (() => {
     save();
     return over;
   }
-  return { start, finishHand, alive: () => data.game ? alive(data.game).length : 0, get game() { return data.game; }, get stats() { return data.stats; } };
+  return { start, finishHand, level, alive: () => data.game ? alive(data.game).length : 0, get game() { return data.game; }, get stats() { return data.stats; } };
 })();
 </script>
 
@@ -2654,7 +2695,7 @@ const Sng = (() => {
      나는 항상 0번 자리, 봇은 1~5번 자리에 고정되고 버튼만 돈다. */
   const HERO = 0, PACE = { bot: 480, street: 620, away: 130 };
   const bt = { g: null, timer: 0, button: Math.floor(Math.random() * 6), size: 1, turnAt: 0, review: null, boardSeen: 0, fresh: false,
-    mode: "cash", over: null, ungraded: null, leaks: [], names: [], styles: [] };
+    mode: "cash", over: null, level: null, ungraded: null, leaks: [], names: [], styles: [] };
   /* 캐시와 싯앤고는 각자 진행 중인 핸드를 갖는다. 모드를 바꾸면 통째로 갈아 끼운다. */
   const saved = {};
   const keep = () => { const { timer, mode, ...rest } = bt; return rest; };
@@ -2663,7 +2704,7 @@ const Sng = (() => {
     if (mode === bt.mode) return;
     clearTimeout(bt.timer);
     saved[bt.mode] = keep();
-    Object.assign(bt, saved[mode] || { g: null, size: 1, turnAt: 0, review: null, boardSeen: 0, fresh: false, over: null, ungraded: null, leaks: [], names: [], styles: [] }, { mode });
+    Object.assign(bt, saved[mode] || { g: null, size: 1, turnAt: 0, review: null, boardSeen: 0, fresh: false, over: null, level: null, ungraded: null, leaks: [], names: [], styles: [] }, { mode });
     if (!bt.names.length && mode === "cash") seat(Bots.deal());
     if (!bt.names.length && Sng.game) seat(Sng.game.cast);
     setPref({ botMode: mode });
@@ -2676,18 +2717,22 @@ const Sng = (() => {
   const BT_BETS = [[72, 95], [25, 56], [31, 17], [67, 8], [69, 17], [75, 56]];
   const BT_DEALER = [[30, 95], [25, 74], [7, 41], [35, 8], [93, 41], [75, 74]];
   const ACT_KO = { fold: "폴드", check: "체크", call: "콜", bet: "벳", raise: "레이즈" };
-  const bbs = c => (Math.round(c) / Game.BB) + "bb";
+  /* 칩 → bb. 싯앤고는 블라인드가 오르므로 늘 "지금 블라인드" 기준으로 보여준다. */
+  const inBB = c => Math.round(c / (bt.g?.bb || Game.BB) * 10) / 10;
+  const bbs = c => inBB(c) + "bb";
+  const netText = c => (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) / Game.BB + "bb"; // 캐시 누적 손익 (1bb = 10칩 고정)
   const signed = c => (c > 0 ? "+" : c < 0 ? "−" : "") + bbs(Math.abs(c));
   const who = seat => seat === HERO ? "나" : `${bt.g.players[seat].pos} ${bt.names[seat]}` + (Store.battle.badges ? ` ${bt.styles[seat]}` : "");
   const actText = e => `${ACT_KO[e.type]}${["bet", "raise"].includes(e.type) ? ` ${bbs(e.to)}` : e.type === "call" ? ` ${bbs(e.toCall)}` : ""}${e.allin ? " (올인)" : ""}`;
 
   function newHand() {
-    if (bt.mode === "sng") bt.g = Game.create({ button: Sng.game.button, stacks: Sng.game.stacks });
+    if (bt.mode === "sng") bt.g = Game.create({ button: Sng.game.button, stacks: Sng.game.stacks, bb: (bt.level = Sng.level()).bb });
     else {
       bt.button = (bt.button + 1) % 6;
       bt.g = Game.create({ button: bt.button });
     }
     Object.assign(bt, { review: null, ungraded: null, leaks: [], boardSeen: 0, fresh: true });
+    if (bt.g.toAct === HERO) startTurn(); // 내가 첫 차례인 핸드
     renderBattle();
     schedule();
   }
@@ -2714,10 +2759,10 @@ const Sng = (() => {
     let standard = 0;
     if (pre) {
       const limpers = g.log.filter(e => e.type === "call").length, last = g.aggressor === null ? null : g.players[g.aggressor];
-      standard = !last ? (me.pos === "SB" ? 3 : 2.5) * Game.BB + limpers * Game.BB
+      standard = !last ? (me.pos === "SB" ? 3 : 2.5) * g.bb + limpers * g.bb
         : g.currentBet * (g.raises > 1 ? 2.3 : Game.inPosition(g, me.pos, last.pos) ? 3.2 : 4.4);
     }
-    return [pre ? { name: "표준", to: Game.clampTo(l, Math.round(standard / 5) * 5) } : { name: "33%", to: pct(1 / 3) },
+    return [pre ? { name: "표준", to: Game.clampTo(l, Math.round(standard / (g.bb / 2)) * (g.bb / 2)) } : { name: "33%", to: pct(1 / 3) },
       { name: "50%", to: pct(0.5) }, { name: "75%", to: pct(0.75) }, { name: "Pot", to: pct(1) }, { name: "올인", to: l.maxTo }];
   }
 
@@ -2761,29 +2806,36 @@ const Sng = (() => {
   /** 팟, SPR, 필요 에퀴티. SPR은 분석기로 넘길 때와 같은 식(벳하기 전 유효 스택 ÷ 벳하기 전 팟)을 쓴다. */
   function battleNumbers(g) {
     const total = Game.pot(g), me = g.players[HERO];
-    if (g.over || me.folded) return potHTML(total / Game.BB, null, null);
+    if (g.over || me.folded) return potHTML(inBB(total), null, null);
     const l = Game.legal(g, HERO), foe = g.aggressor !== null && g.aggressor !== HERO ? g.aggressor : null;
     const spr = g.street === "preflop" ? null : effectiveStack(g, g.log.length, foe, l.toCall) / (total - l.toCall);
-    return potHTML(total / Game.BB, spr, g.toAct === HERO && l.toCall ? l.odds : null);
+    return potHTML(inBB(total), spr, g.toAct === HERO && l.toCall ? l.odds : null);
   }
   function renderBattleBar() {
     const sng = bt.mode === "sng";
     $("mode-cash").setAttribute("aria-pressed", !sng);
     $("mode-sng").setAttribute("aria-pressed", sng);
     $("stat-a").hidden = sng && !Sng.game && !bt.over;
-    $("stat-a").innerHTML = sng ? `생존 <b>${bt.over ? (bt.over.won ? 1 : bt.over.rank - 1) : Sng.alive()}/6</b>` : `손익 <b id="bt-net">${signed(Store.battle.net)}</b>`;
-    $("stat-b").innerHTML = sng ? "" : `핸드 <b id="bt-hands">${Store.battle.hands}</b>`;
-    $("stat-b").hidden = sng;
+    $("stat-a").innerHTML = sng ? `생존 <b>${bt.over ? (bt.over.won ? 1 : bt.over.rank - 1) : Sng.alive()}/6</b>` : `손익 <b id="bt-net">${netText(Store.battle.net)}</b>`;
+    $("stat-b").innerHTML = sng ? `레벨 <b>${bt.level?.no || 1}</b>` : `핸드 <b id="bt-hands">${Store.battle.hands}</b>`;
+    $("stat-b").hidden = sng && !bt.g;
     $("sng-new").hidden = !sng || !Sng.game;
     $("bt-badges").setAttribute("aria-pressed", Store.battle.badges);
     $("bt-hint").setAttribute("aria-pressed", Store.battle.hint);
+  }
+  const levelText = v => `레벨 ${v.no}, ${v.times === 1 ? "시작 블라인드" : `1bb는 시작의 ${v.times}배`}`;
+  /** 핸드가 끝난 뒤 블라인드 안내. 다음 핸드에 오르면 그때의 스택도 알려준다. */
+  function levelRow() {
+    if (bt.mode !== "sng" || bt.over) return "";
+    const next = Sng.level(), up = next.no > bt.level.no;
+    return `<li class="${up ? "up" : ""}"><span>블라인드</span><span>${up ? `<strong>다음 핸드부터 ${levelText(next)}</strong> <em>내 스택은 ${Math.round(Sng.game.stacks[HERO] / next.bb * 10) / 10}bb가 된다.</em>` : next.left === null ? levelText(next) : `${levelText(next)} <em>(${next.left}핸드 뒤 상승)</em>`}</span></li>`;
   }
   /** 싯앤고를 시작하기 전 화면 */
   function renderLobby() {
     const { played, won } = Sng.stats;
     $("bt-hintbox").hidden = true;
     $("bt-table").innerHTML = `<div class="felt"></div><div class="lobby"><b>봇 싯앤고</b><span>${played ? `${played}번 참가, ${won}번 우승` : "6명 중 최후의 1인"}</span></div>`;
-    $("bt-panel").innerHTML = `<div class="ask"><h2>100bb씩 들고 시작한다</h2><p>스택은 다음 핸드로 이어지고, 칩을 모두 잃으면 탈락이다. 블라인드는 오르지 않는다.</p></div><button class="next" data-newgame>새 게임 시작</button>`;
+    $("bt-panel").innerHTML = `<div class="ask"><h2>100bb씩 들고 시작한다</h2><p>칩을 모두 잃으면 탈락이다. 10핸드마다 블라인드가 올라, 금액은 늘 그때의 bb로 표시된다.</p></div><button class="next" data-newgame>새 게임 시작</button>`;
   }
   function renderBattle() {
     const g = bt.g, showBadge = Store.battle.badges;
@@ -2795,10 +2847,10 @@ const Sng = (() => {
     g.players.forEach((p, i) => {
       const me = i === HERO, won = res?.winners.includes(i);
       const cls = [me ? "hero" : p.gone || (g.over && !p.stack) ? "out lost" : p.folded ? "out" : won ? "won" : p.last === "raise" || p.last === "bet" ? "open" : "", !g.over && g.toAct === i ? "turn" : ""].join(" ");
-      const line = p.gone || (g.over && !p.stack) ? "탈락" : p.folded ? "폴드" : p.allin && !g.over ? "올인" : p.stack / Game.BB;
+      const line = p.gone || (g.over && !p.stack) ? "탈락" : p.folded ? "폴드" : p.allin && !g.over ? "올인" : inBB(p.stack);
       const cards = !me && res?.showdown && !p.folded ? `<div class="mini ${["", "", "outl", "side", "outr", ""][i]}">${p.hole.map(cardHTML).join("")}</div>` : "";
-      html += `<div class="seat ${cls}" style="${at(SEATS[i])}">${me ? `${p.pos} · ${p.stack / Game.BB}` : `${bt.names[i]}<small><b>${p.pos || ""}</b> ${line}</small>${showBadge && !p.gone ? `<span class="badge ${bt.styles[i]}">${bt.styles[i]}</span>` : ""}`}${cards}</div>`;
-      if (!g.over && (p.bet || p.last === "check")) html += `<div class="bet ${p.last === "raise" || p.last === "bet" ? "big" : ""}" style="${at(BT_BETS[i])}">${p.bet ? `<i></i>${p.bet / Game.BB}` : "체크"}</div>`;
+      html += `<div class="seat ${cls}" style="${at(SEATS[i])}">${me ? `${p.pos} · ${inBB(p.stack)}` : `<span class="${bt.names[i].length > 4 ? "long" : ""}">${bt.names[i]}</span><small><b>${p.pos || ""}</b> ${line}</small>${showBadge && !p.gone ? `<span class="badge ${bt.styles[i]}">${bt.styles[i]}</span>` : ""}`}${cards}</div>`;
+      if (!g.over && (p.bet || p.last === "check")) html += `<div class="bet ${p.last === "raise" || p.last === "bet" ? "big" : ""}" style="${at(BT_BETS[i])}">${p.bet ? `<i></i>${inBB(p.bet)}` : "체크"}</div>`;
       if (i === g.button) html += `<div class="btn-d" style="${at(BT_DEALER[i])}" aria-label="딜러 버튼">D</div>`;
     });
     const hero = g.players[HERO];
@@ -2827,7 +2879,7 @@ const Sng = (() => {
     const opts = mine && l.canRaise ? sizeOptions(g) : null, names = g.street === "preflop" ? ["표준", "50%", "75%", "Pot", "올인"] : ["33%", "50%", "75%", "Pot", "올인"];
     const to = opts && opts[bt.size].to;
     const title = !mine ? "상대 차례" : l.canCheck ? `${Game.STREET_KO[g.street]}, 체크할 수 있다` : `${Game.STREET_KO[g.street]}, 콜 ${bbs(l.toCall)}`;
-    $("bt-panel").innerHTML = `<div class="ask"><h2>${title}</h2><p>${last ? `${who(last.seat)} ${actText(last)}` : "블라인드 0.5 / 1bb"}</p>${mine ? `<button class="to-lab" data-lab>분석</button>` : ""}</div>
+    $("bt-panel").innerHTML = `<div class="ask"><h2>${title}</h2><p>${last ? `${who(last.seat)} ${actText(last)}` : bt.mode === "sng" ? levelText(bt.level) : "블라인드 0.5 / 1bb"}</p>${mine ? `<button class="to-lab" data-lab>분석</button>` : ""}</div>
       <div class="sizes">${names.map((n, i) => `<button data-size="${i}" aria-pressed="${!!opts && i === bt.size}" ${opts ? "" : "disabled"}>${n}</button>`).join("")}</div>
       <div class="acts">
         <button class="a-fold" data-bt="fold" ${mine && !l.canCheck ? "" : "disabled"}>Fold</button>
@@ -2845,7 +2897,7 @@ const Sng = (() => {
     const rows = mine.filter(e => !bt.leaks.some(x => x.entry === e)).map(e => `<li><span>${Game.STREET_KO[e.street]}</span><span><strong>${actText(e)}</strong> <em>${e.strength}, 팟 ${bbs(e.pot)}${e.toCall ? `, 필요 에퀴티 ${Math.round(e.toCall / (e.pot + e.toCall) * 100)}%` : ""}</em></span></li>`).join("");
     const none = rv ? "" : `<li><span>채점</span><em>${mine.length ? bt.ungraded || "프리플랍 레인지 데이터에 없는 상황이라 채점하지 않았다." : "내가 액션하기 전에 핸드가 끝났다."}</em></li>`;
     $("bt-panel").innerHTML = `${bt.over ? `<div class="final ${bt.over.won ? "plus" : "minus"}">${bt.over.won ? "우승! (600bb)" : `탈락! (${bt.over.rank}위 / 6명)`}</div>` : ""}<div class="result"><b class="${net > 0 ? "plus" : net < 0 ? "minus" : ""}">${signed(net)}</b><span>${winners}</span><button class="to-lab" data-lab>${Game.STREET_KO[analysisTarget(g).street]} 분석</button></div>
-      <ul class="log" tabindex="0" aria-label="내 액션 기록">${graded}${bt.leaks.map(leakRow).join("")}${rows}${none}</ul>${bt.over ? `<button class="next" data-newgame>새 게임</button>` : `<div class="go-row">${bt.mode === "cash" ? `<button data-cast>상대<br>바꾸기</button>` : ""}<button class="next" data-deal>다음 핸드</button></div>`}`;
+      <ul class="log" tabindex="0" aria-label="내 액션 기록">${graded}${levelRow()}${bt.leaks.map(leakRow).join("")}${rows}${none}</ul>${bt.over ? `<button class="next" data-newgame>새 게임</button>` : `<div class="go-row">${bt.mode === "cash" ? `<button data-cast>상대<br>바꾸기</button>` : ""}<button class="next" data-deal>다음 핸드</button></div>`}`;
   }
 
   /** 로그의 i번째 액션 직전, 살아 있던 상대와의 유효 스택(칩). 주 상대가 없으면 스택이 가장 많은 상대를 본다.
@@ -2853,7 +2905,7 @@ const Sng = (() => {
   function effectiveStack(g, i, foe, owed) {
     const past = g.log.slice(0, i);
     const left = p => {
-      const bets = { preflop: { SB: Game.BB / 2, BB: Game.BB }[p.pos] || 0 }; // 스트리트별로 넣은 총액
+      const bets = { preflop: { SB: g.bb / 2, BB: g.bb }[p.pos] || 0 }; // 스트리트별로 넣은 총액
       for (const e of past) if (e.seat === p.seat && e.to !== undefined) bets[e.street] = e.to;
       // 블라인드보다 적은 스택은 가진 만큼만 낸다
       return Math.max(0, g.start[p.seat] - Object.values(bets).reduce((a, b) => a + b, 0));
@@ -2905,7 +2957,7 @@ const Sng = (() => {
   function sceneOf(g, t) {
     const foe = t.foe !== null && t.foe !== HERO ? t.foe : null, mine = rangeOf(g, HERO, true);
     return {
-      hole: g.players[HERO].hole, board: t.board, pot: (t.pot - t.toCall) / Game.BB, bet: t.toCall / Game.BB, stack: effectiveStack(g, t.index, foe, t.toCall) / Game.BB,
+      hole: g.players[HERO].hole, board: t.board, pot: inBB(t.pot - t.toCall), bet: inBB(t.toCall), stack: inBB(effectiveStack(g, t.index, foe, t.toCall)),
       foes: t.foesCount, foe: foe === null ? null : bt.styles[foe], range: foe === null ? "any" : rangeOf(g, foe, !Store.battle.badges), mine: mine === "any" ? "BTN_RFI:raise" : mine
     };
   }
