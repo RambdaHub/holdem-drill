@@ -182,7 +182,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   <div class="me-row" id="me-row"><p class="brand">NutLab</p><button id="me-btn" type="button"></button></div>
   <form class="me-row" id="me-form" autocomplete="off" hidden><input id="me-name" type="text" maxlength="8" placeholder="이름 (최대 8자)" aria-label="내 이름" enterkeyhint="done" autocapitalize="off" spellcheck="false"><button type="submit">저장</button><button type="button" id="me-cancel">취소</button></form>
   <h2>드릴</h2>
-  <button class="mode" id="go-preflop"><span id="home-cards" aria-hidden="true"></span><strong>프리플랍</strong><small>RFI · vs 오픈 레인지 훈련</small><span class="tag" id="home-acc">시작</span></button>
+  <button class="mode" id="go-preflop"><span id="home-cards" aria-hidden="true"></span><strong>프리플랍</strong><small>RFI · vs 오픈 · vs 3벳</small><span class="tag" id="home-acc">시작</span></button>
   <button class="mode" id="go-flop"><strong>플랍</strong><small>C-Bet · 드로우 · 보드 텍스처</small><span class="tag" id="home-flop">시작</span></button>
   <button class="mode" id="go-turn"><strong>턴 · 리버</strong><small>팟 오즈 · 배럴 · 블러프 캐처</small><span class="tag" id="home-tr">시작</span></button>
   <h2>실전 · 도구</h2>
@@ -296,6 +296,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #ring-tools p{grid-column:1/3;font-size:14px;color:var(--dim);word-break:keep-all}
 #ring-tools button{min-height:46px;border-radius:12px;background:#30263a;font-size:15px;font-weight:600}
 #ring-tools button[aria-pressed=true]{background:var(--felt);box-shadow:inset 0 0 0 2px #8d5fa3}
+#ring-tools .wide{grid-column:1/3}
 #ring-tools button.sure{background:var(--raise)}
 .ava{position:absolute;left:-5px;top:-11px;font-size:19px;line-height:1;font-style:normal}
 .street{position:absolute;left:0;top:-4px;height:44px;padding:0;background:none;text-align:left;z-index:2}
@@ -306,6 +307,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .flow{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.5;word-break:keep-all}
 .flow li{display:block!important;padding:0 0 8px!important;border:0!important}
 .flow b{font-size:13px;color:var(--mix);margin-right:6px;letter-spacing:.02em}
+.to-history{width:100%;min-height:44px;margin:6px 0;border-radius:10px;background:var(--felt);font-size:15px;font-weight:600}
 .log .flow-row{display:block;border:0;padding:0}.flow-row .fold{margin-bottom:4px}.flow-row summary b{color:var(--mix);margin-right:4px}
 .sizer{margin-top:auto;display:grid;gap:6px}
 .sizer .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -319,6 +321,22 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .sizer .go button{min-height:52px;font-size:17px}
 .sizer .go [data-raise-to]{background:var(--raise);color:#fff}
 .sizer .go .back{box-shadow:inset 0 0 0 2px var(--line)}
+#history{position:absolute;z-index:7;inset:52px 0 max(10px,env(safe-area-inset-bottom));padding:10px 14px 14px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 2px #6a4877,0 14px 40px #000c;overflow-y:auto}
+#history[hidden]{display:none}
+#history .top{position:sticky;top:-10px;z-index:1;display:flex;align-items:center;gap:8px;margin:0 -14px;padding:6px 14px;background:var(--panel)}
+#history h2{flex:1;font-size:19px;line-height:1.3}
+#history .top button{min-height:44px;padding:0 14px;border-radius:10px;background:#30263a;font-size:15px;font-weight:600}
+#history ul.past{list-style:none;margin:0;padding:0}
+.past button{width:100%;min-height:60px;padding:8px 0;display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 10px;align-items:center;text-align:left;background:none;border-bottom:1px solid var(--line);border-radius:0}
+.past .suits{font-size:17px}.past small{display:block;font-size:14px;color:var(--dim)}
+.past b,.hand-net{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hand-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:8px 0 12px}
+.hand-head .suits{font-size:22px}.hand-head small{font-size:14px;color:var(--dim)}
+#history .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+#history .pair button{min-height:50px;border-radius:14px;background:var(--felt);font-size:16px;font-weight:600}
+#history .pair .go{background:var(--ink);color:#1b1320}
+#history .msg{margin-top:10px;font-size:14px;color:var(--dim);word-break:keep-all}
+#history textarea{width:100%;height:120px;margin-top:8px;border:0;border-radius:10px;padding:10px;background:#30263a;color:var(--ink);font:14px/1.45 inherit;font-family:inherit}
 .arch{display:inline-block;padding:0 7px;border-radius:7px;background:#d9cce0;color:#1b1320;font-size:13px;line-height:19px;font-weight:700!important;margin:0 4px}
 .arch.LAG,.arch.Bully{background:#ffc08f}.arch.Station,.arch.Fish{background:#9fe0b9}.arch.Nit,.arch.Rock{background:#a9c8fb}.arch.Maniac{background:#ff9d94}
 .lobby{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:4px;padding:0 20%;word-break:keep-all}
@@ -397,9 +415,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
       <p>링게임 테이블</p>
       <button data-kind="random">랜덤 테이블</button><button data-kind="balanced">균형 테이블</button>
       <button id="ring-shuffle">테이블 섞기</button><button id="ring-reset">테이블 리셋</button>
+      <button id="ring-history" class="wide" data-history></button>
       <p class="sub" id="ring-note" role="status"></p>
     </div>
   </div>
+  <div id="history" role="dialog" aria-label="최근 핸드" hidden></div>
   <div class="table bt" id="bt-table"></div>
   <div class="hint" id="bt-hintbox" hidden></div>
   <section class="panel" id="bt-panel" aria-live="polite"></section>
@@ -630,6 +650,12 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .open-note strong{font-size:22px;line-height:1.2}
 .open-note span{display:block;font-size:15px;line-height:1.4}.open-note span+span{color:var(--dim);font-size:14px}
 .del{width:44px;height:44px;border-radius:10px;background:none;color:var(--dim);font-size:22px}
+.backup{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.backup .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.backup button{min-height:50px;padding:6px 10px;border-radius:14px;background:var(--felt);font-size:16px;font-weight:600;word-break:keep-all}
+.backup .yes{background:var(--ink);color:#1b1320}
+.backup .msg{padding:10px 12px;border-radius:12px;background:var(--panel);font-size:15px;line-height:1.45;margin-bottom:10px;word-break:keep-all}
+.backup .msg.bad{background:#57211f}
 .text-btn{background:none;color:var(--dim);min-height:44px;margin-top:10px;padding:0;text-decoration:underline;text-underline-offset:4px}
 </style>
 <main id="notes" hidden></main>
@@ -640,13 +666,14 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
   spots[]
     id       고유 키 (오답 노트가 이 값을 저장하므로 바꾸지 말 것)
-    mode     "rfi" | "vsOpen"   (추후 "vs3bet", "squeeze" 추가)
+    mode     "rfi" | "vsOpen" | "vs3bet"   (추후 "squeeze" 추가)
     hero     내 포지션
-    villain  오픈한 포지션 (rfi는 null)
-    openTo   오픈 사이즈(bb)    raiseTo  내 레이즈/3벳 사이즈(bb)
+    villain  오픈한 포지션 (rfi는 null, vs3bet은 3벳한 포지션)
+    openTo   오픈 사이즈(bb)    threeTo  맞은 3벳 사이즈(bb, vs3bet만)    raiseTo  내 레이즈/3벳/4벳 사이즈(bb)
     actions  이 스팟에서 고를 수 있는 액션
     hands    { "레인지 표기": [raise%, call%] }  fold = 100 - raise - call
              표기: "77", "77+", "A9s+", "A5s-A3s", 쉼표로 묶기 가능
+             vs3bet의 빈도는 "이미 오픈한 핸드"가 3벳을 맞았을 때의 비율이다. 오픈하지 않는 핸드는 적지 않는다.
              적지 않은 핸드는 100% 폴드. 같은 핸드를 두 번 적으면 검증 오류.
   ═══════════════════════════════════════════════════════════════ -->
 <script type="application/json" id="ranges-json">
@@ -868,6 +895,39 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         "KQs": [90,5], "KJs": [75,5], "KTs": [60,5], "K9s": [30,0], "K8s": [5,0], "K6s,K5s": [10,0], "QJs": [50,15], "QTs": [40,10], "Q9s": [10,0],
         "JTs": [45,15], "J9s": [10,5], "T9s": [25,10], "98s,87s": [10,5], "76s,65s": [15,5], "54s": [10,0],
         "AQo": [75,0], "AJo": [30,0], "KQo": [40,0], "KJo": [5,0]
+      } },
+    { "id": "BTN_vs_BB_3bet", "mode": "vs3bet", "hero": "BTN", "villain": "BB", "openTo": 2.5, "threeTo": 11, "raiseTo": 24, "actions": ["fold","call","raise"],
+      "hands": {
+        "AA": [70,30], "KK": [85,15], "QQ": [55,45], "JJ": [25,75], "TT": [10,90], "99": [5,95], "88": [0,100], "77": [0,95], "66": [0,85], "55": [0,70], "44": [0,50], "33": [0,35], "22": [0,30],
+        "AKs": [45,55], "AQs": [15,85], "AJs,ATs": [10,90], "A9s": [15,75], "A8s": [20,65], "A7s": [15,55], "A6s": [20,45], "A5s": [35,65], "A4s": [35,60], "A3s": [25,45], "A2s": [15,30],
+        "KQs,KJs,KTs": [10,90], "K9s": [15,65], "K8s": [15,25], "K7s": [15,15], "K6s": [20,15], "K5s": [20,20], "K4s": [10,5],
+        "QJs,QTs": [5,95], "Q9s": [10,65], "Q8s": [10,15], "JTs": [5,95], "J9s": [5,80], "J8s": [5,25], "T9s": [5,95], "T8s": [5,70], "T7s": [0,10],
+        "98s": [5,80], "97s": [5,25], "87s": [5,75], "86s": [5,15], "76s": [5,75], "75s": [0,15], "65s": [5,70], "64s": [0,10], "54s": [5,60],
+        "AKo": [65,35], "AQo": [25,75], "AJo": [25,50], "ATo": [25,15], "A9o,A8o": [10,0], "A5o": [10,0], "KQo": [20,60], "KJo": [20,20], "KTo": [15,0], "QJo": [5,15]
+      } },
+    { "id": "BTN_vs_SB_3bet", "mode": "vs3bet", "hero": "BTN", "villain": "SB", "openTo": 2.5, "threeTo": 11, "raiseTo": 24, "actions": ["fold","call","raise"],
+      "hands": {
+        "AA": [65,35], "KK": [80,20], "QQ": [50,50], "JJ": [20,80], "TT": [10,90], "99": [5,95], "88": [0,100], "77": [0,95], "66": [0,80], "55": [0,65], "44": [0,45], "33": [0,30], "22": [0,25],
+        "AKs": [45,55], "AQs": [15,85], "AJs,ATs": [10,90], "A9s": [15,65], "A8s": [20,50], "A7s": [15,40], "A6s": [15,30], "A5s": [35,60], "A4s": [30,55], "A3s": [20,40], "A2s": [10,25],
+        "KQs,KJs,KTs": [10,90], "K9s": [15,50], "K8s": [15,15], "K7s": [10,10], "K6s": [15,10], "K5s": [15,15],
+        "QJs,QTs": [5,95], "Q9s": [10,55], "Q8s": [5,10], "JTs": [5,95], "J9s": [5,70], "J8s": [5,15], "T9s": [5,90], "T8s": [5,55],
+        "98s": [5,70], "97s": [0,15], "87s": [5,65], "86s": [0,10], "76s": [5,65], "75s": [0,10], "65s": [5,60], "54s": [5,50],
+        "AKo": [60,40], "AQo": [25,70], "AJo": [25,35], "ATo": [15,10], "A9o": [5,0], "A5o": [10,0], "KQo": [20,50], "KJo": [15,10], "KTo": [10,0], "QJo": [5,10]
+      } },
+    { "id": "CO_vs_BTN_3bet", "mode": "vs3bet", "hero": "CO", "villain": "BTN", "openTo": 2.5, "threeTo": 8, "raiseTo": 21, "actions": ["fold","call","raise"],
+      "hands": {
+        "AA": [85,15], "KK": [90,10], "QQ": [65,35], "JJ": [35,65], "TT": [15,85], "99": [5,95], "88": [0,95], "77": [0,80], "66": [0,65], "55": [0,50], "44": [0,35], "33": [0,20], "22": [0,10],
+        "AKs": [60,40], "AQs": [25,75], "AJs": [20,80], "ATs": [20,75], "A9s": [25,25], "A8s": [20,15], "A7s": [15,10], "A6s": [15,5], "A5s": [50,40], "A4s": [45,30], "A3s": [25,10], "A2s": [10,0],
+        "KQs": [20,80], "KJs": [20,70], "KTs": [25,55], "K9s": [20,15], "K8s,K7s,K6s": [10,0], "K5s": [15,0],
+        "QJs": [10,75], "QTs": [10,60], "Q9s": [10,10], "JTs": [5,80], "J9s": [5,20], "T9s": [5,65], "T8s": [5,10], "98s": [5,35], "87s": [5,30], "76s,65s": [5,35], "54s": [5,25],
+        "AKo": [75,25], "AQo": [35,35], "AJo": [20,5], "ATo": [10,0], "KQo": [25,15], "KJo": [10,0]
+      } },
+    { "id": "UTG_vs_BTN_3bet", "mode": "vs3bet", "hero": "UTG", "villain": "BTN", "openTo": 2.5, "threeTo": 8, "raiseTo": 21, "actions": ["fold","call","raise"],
+      "hands": {
+        "AA,KK": [80,20], "QQ": [35,65], "JJ": [10,90], "TT": [5,95], "99": [0,90], "88": [0,75], "77": [0,60], "66": [0,45], "55": [0,30], "44": [0,15],
+        "AKs": [50,50], "AQs": [15,85], "AJs": [10,75], "ATs": [10,45], "A9s": [10,5], "A8s": [5,0], "A5s": [45,30], "A4s": [35,20], "A3s": [15,5],
+        "KQs": [15,70], "KJs": [15,40], "KTs": [15,25], "K9s": [5,0], "QJs": [5,45], "QTs": [5,25], "JTs": [0,55], "T9s": [0,40], "98s": [0,15], "87s": [0,10], "76s,65s": [0,20], "54s": [0,10],
+        "AKo": [55,45], "AQo": [15,10], "AJo": [5,0], "KQo": [10,0]
       } }
   ]
 }
@@ -939,7 +999,8 @@ const Engine = (() => {
   /** 스팟의 팟 상태. 포스트플랍 확장 시 street, board를 채워 같은 형태로 넘긴다. */
   function createScenario(spot, hand, rng) {
     const bets = { ...BLINDS };
-    if (spot.villain) bets[spot.villain] = spot.openTo;
+    if (spot.mode === "vs3bet") { bets[spot.hero] = spot.openTo; bets[spot.villain] = spot.threeTo; }
+    else if (spot.villain) bets[spot.villain] = spot.openTo;
     const pot = Object.values(bets).reduce((a, b) => a + b, 0);
     const owed = Math.max(...Object.values(bets)) - (bets[spot.hero] || 0);
     return { street: "preflop", board: [], spot, hand, cards: dealClass(hand, rng), bets, pot, owed, odds: owed / (pot + owed) };
@@ -1251,30 +1312,45 @@ const Ranges = (() => {
 
   const spots = data.spots.map(compile);
   const byId = Object.fromEntries(spots.map(s => [s.id, s]));
+  // vs 3벳은 내가 오픈한 핸드에서만 생긴다. open = 핸드별 오픈 비중(0~1). 오픈하지 않는 핸드는 출제하지 않고 집계에서도 뺀다.
+  for (const s of spots.filter(s => s.mode === "vs3bet")) {
+    const rfi = byId[s.hero + "_RFI"].table;
+    for (const h of Engine.ALL_HANDS) if (s.table[h].fold < 100 && !rfi[h].raise) throw Error(`${s.id}: ${h}는 오픈하지 않는 핸드`);
+    s.open = Object.fromEntries(Engine.ALL_HANDS.map(h => [h, rfi[h].raise / 100]));
+    s.weights = s.weights.map((w, i) => s.open[Engine.ALL_HANDS[i]] ? w : 0);
+  }
 
   function pickHand(spot, avoid = [], rng = Math.random) {
     const w = spot.weights.map((x, i) => avoid.includes(spot.id + "|" + Engine.ALL_HANDS[i]) ? 0 : x);
     let t = rng() * w.reduce((a, b) => a + b, 0);
     return Engine.ALL_HANDS[w.findIndex(x => (t -= x) < 0)];
   }
-  /** 콤보 기준 액션 비율(%). 데이터 점검용. */
+  /** 콤보 기준 액션 비율(%). vs 3벳은 오픈한 핸드를 100%로 본다. */
   function summary(spot) {
     const t = { raise: 0, call: 0, fold: 0 };
+    if (spot.open) {
+      let all = 0;
+      for (const h of Engine.ALL_HANDS) { const n = Engine.comboCount(h) * spot.open[h]; all += n; for (const a of Engine.ACTIONS) t[a] += n * spot.table[h][a]; }
+      for (const a of Engine.ACTIONS) t[a] /= all;
+      return t;
+    }
     for (const h of Engine.ALL_HANDS) for (const a of Engine.ACTIONS) t[a] += Engine.comboCount(h) * spot.table[h][a] / 1326;
     return t;
   }
 
   /* 분석기의 상대 레인지 목록. 스팟 빈도를 콤보 비중으로 그대로 쓴다 (빈도 40%면 0.4콤보). */
-  const fromSpot = (spot, action) => () => Object.fromEntries(Engine.ALL_HANDS.map(h => [h, spot.table[h][action] / 100]));
+  const fromSpot = (spot, action) => () => Object.fromEntries(Engine.ALL_HANDS.map(h => [h, spot.table[h][action] / 100 * (spot.open ? spot.open[h] : 1)]));
   const topPercent = p => () => Object.fromEntries(Engine.ALL_HANDS.map(h => [h, Engine.PERCENTILE[h] <= p ? 1 : 0]));
-  const vsOpen = spots.filter(s => s.mode === "vsOpen");
+  const vsOpen = spots.filter(s => s.mode === "vsOpen"), vs3bet = spots.filter(s => s.mode === "vs3bet");
   const opponents = [
     { id: "any", group: "기본", label: "무작위 핸드 (100%)", weights: topPercent(100.01) },
     ...[10, 20, 35, 50].map(p => ({ id: "top" + p, group: "핸드 강도", label: `상위 ${p}%`, weights: topPercent(p) })),
     ...spots.filter(s => s.mode === "rfi").map(s => ({ id: s.id + ":raise", group: "오픈 레인지", label: `${s.hero} 오픈`, weights: fromSpot(s, "raise") })),
     // SB는 거의 3벳 아니면 폴드라 콜 레인지를 따로 두지 않는다
     ...vsOpen.filter(s => s.hero !== "SB").map(s => ({ id: s.id + ":call", group: "콜 레인지", label: `${s.hero} vs ${s.villain} 콜`, weights: fromSpot(s, "call") })),
-    ...vsOpen.map(s => ({ id: s.id + ":raise", group: "3벳 레인지", label: `${s.hero} vs ${s.villain} 3벳`, weights: fromSpot(s, "raise") }))
+    ...vsOpen.map(s => ({ id: s.id + ":raise", group: "3벳 레인지", label: `${s.hero} vs ${s.villain} 3벳`, weights: fromSpot(s, "raise") })),
+    ...vs3bet.map(s => ({ id: s.id + ":call", group: "3벳 콜 레인지", label: `${s.hero} 오픈, ${s.villain} 3벳에 콜`, weights: fromSpot(s, "call") })),
+    ...vs3bet.map(s => ({ id: s.id + ":raise", group: "4벳 레인지", label: `${s.hero} 오픈, ${s.villain} 3벳에 4벳`, weights: fromSpot(s, "raise") }))
   ];
 
   /* 성향별 벳 레인지 프리셋 (분석기용 가정값). filter는 Engine.filterCombos의 조건, bluff는 에어가 벳하는 % */
@@ -1428,8 +1504,14 @@ const Game = (() => {
   function spotFor(g, seat = g.toAct) {
     if (g.street !== "preflop") return null;
     const p = g.players[seat], acts = g.log;
-    if (acts.some(e => e.seat === seat) || acts.some(e => e.type === "call")) return null;
+    if (acts.some(e => e.type === "call")) return null;
     const raised = acts.filter(e => e.type === "raise");
+    // 내가 오픈하고 한 명이 3벳, 나머지는 모두 폴드. 3벳이 데이터의 사이즈보다 30% 넘게 크거나 올인이면 채점하지 않는다.
+    if (raised.length === 2 && raised[0].seat === seat && raised[0].to <= 3 * g.bb) {
+      const spot = Ranges.byId[`${p.pos}_vs_${raised[1].pos}_3bet`];
+      return spot && !raised[1].allin && raised[1].to <= spot.threeTo * 1.3 * g.bb ? spot : null;
+    }
+    if (acts.some(e => e.seat === seat)) return null;
     if (!raised.length) return Ranges.byId[p.pos + "_RFI"] || null;
     if (raised.length > 1 || raised[0].to > 3 * g.bb) return null; // 레인지는 2.5bb 오픈 기준
     return Ranges.byId[`${p.pos}_vs_${raised[0].pos}`] || null;
@@ -1438,7 +1520,7 @@ const Game = (() => {
   /** 지금 차례의 프리플랍을 채점할 수 없는 이유 (spotFor가 null일 때만 의미가 있다). 모르면 null */
   function whyUngraded(g) {
     const raised = g.log.filter(e => e.type === "raise");
-    if (raised.length > 1) return "3벳 이상 상황은 레인지 데이터에 없어 채점하지 않았다.";
+    if (raised.length > 1) return "내가 오픈하지 않은 3벳 이상 상황은 레인지 데이터에 없어 채점하지 않았다.";
     if (g.log.some(e => e.type === "call")) return "앞에 콜/림프가 있어 단일 오픈 레인지로 채점하지 않았다.";
     if (raised.length && raised[0].to > 3 * g.bb) return "3bb 초과 오픈이라 표준 레인지(2.5~3bb)로 채점하지 않았다.";
     return null;
@@ -1668,7 +1750,7 @@ const Bots = (() => {
    ═══════════════════════════════════════════════════════════════ */
 const Coach = (() => {
   const NAME = { raise: "레이즈", call: "콜", fold: "폴드" };
-  const label = (spot, a) => spot.mode === "vsOpen" && a === "raise" ? "3벳" : spot.mode === "rfi" && a === "call" ? "림프" : NAME[a];
+  const label = (spot, a) => spot.mode === "vsOpen" && a === "raise" ? "3벳" : spot.mode === "vs3bet" && a === "raise" ? "4벳" : spot.mode === "rfi" && a === "call" ? "림프" : NAME[a];
 
   function classify(h) {
     const a = Engine.idx(h[0]), b = Engine.idx(h[1]), gap = b - a, suited = h[2] === "s";
@@ -1758,6 +1840,49 @@ const Coach = (() => {
     connS: "쇼다운 가치가 거의 없고 드로우에 의존해야 한다.",
     connO: "플러시 가능성이 없어 플랍 이후 이어 가기 어렵다."
   };
+  /* 내 오픈이 3벳을 맞았을 때 */
+  const V3_RAISE = {
+    bigPair: "상대의 3벳 레인지에도 앞서므로 팟을 키우는 밸류 4벳이다.",
+    midPair: "콜이 기본이지만, 오버카드가 깔리기 전에 가끔 4벳으로 압박한다.",
+    aceBigS: "A 블로커로 AA와 AK 콤보를 줄이고, 콜을 받아도 에퀴티가 충분하다.",
+    aceBigO: "A 블로커로 AA와 AK 콤보를 줄여 5벳 올인을 덜 맞는다.",
+    aceMidS: "A 블로커에 넛 플러시 가능성까지 있는 4벳 블러프 후보다.",
+    wheelS: "A 블로커에 휠 스트레이트와 넛 플러시까지 있는 대표적인 4벳 블러프다.",
+    aceLowO: "A 블로커를 활용하는 저빈도 4벳 블러프다.",
+    broadS: "K, Q 블로커로 상대의 강한 콤보를 줄이는 저빈도 4벳이다.",
+    broadO: "콜하기에는 지배당하기 쉬워, 블로커를 살린 4벳 블러프로 섞는다.",
+    highS: "하이카드 블로커를 활용하는 저빈도 4벳 블러프다."
+  };
+  const V3_CALL = {
+    bigPair: "4벳하면 더 강한 핸드만 남기 쉬워, 콜로 상대의 블러프를 붙잡아 둔다.",
+    midPair: "4벳하면 더 강한 핸드만 남으니, 콜로 상대의 블러프를 붙잡아 둔다.",
+    smallPair: "셋을 노리는 콜이다. 맞으면 이미 커진 팟을 크게 이긴다.",
+    aceBigS: "상대의 블러프와 약한 Ax에 앞서고 플러시 가능성까지 있어 콜로 잘 싸운다.",
+    aceBigO: "상대의 3벳 블러프에 앞서므로 콜로 붙잡아 둘 가치가 있다.",
+    aceMidS: "넛 플러시 가능성이 있어 콜로 플랍을 볼 만하다.",
+    wheelS: "넛 플러시와 휠 가능성이 있어 콜로 에퀴티를 잘 실현한다.",
+    broadS: "플레이어빌리티가 좋아 3벳 팟에서도 에퀴티를 잘 실현한다.",
+    broadO: "탑페어를 만들 힘이 있고 상대의 3벳 블러프에 앞선다.",
+    connS: "상대의 큰 페어를 드로우로 꺾을 수 있어 콜로 플랍을 볼 만하다."
+  };
+  const V3_FOLD = {
+    smallPair: "셋이 아니면 플랍에서 접어야 하고, 셋은 약 8번에 1번뿐이다.",
+    midPair: "플랍에 오버카드가 깔리기 쉬워 셋 없이는 버티기 어렵다.",
+    aceBigO: "3벳 레인지의 AK, AQ에 지배당하기 쉽다.",
+    aceMidS: "키커가 어중간해 3벳 레인지의 큰 Ax에 지배당한다.",
+    wheelS: "블로커는 있지만 키커가 약해 커진 팟에서 이어 가기 어렵다.",
+    broadS: "3벳 레인지의 AK, AQ, KQ에 지배당하는 경우가 많다.",
+    broadO: "3벳 레인지의 AK, AQ, KQ에 지배당하기 쉽다.",
+    connS: "이 가격에는 맞혔을 때 더 따낼 몫이 모자란다."
+  };
+  const inPos = s => AFTER_FLOP.indexOf(s.hero) > AFTER_FLOP.indexOf(s.villain);
+  function reason3bet(sc, cat, best) {
+    const s = sc.spot, need = Math.round(sc.odds * 100);
+    if (!s.open[sc.hand]) return `${s.hero} 오픈 레인지에 없는 핸드다. 애초에 오픈하지 않아야 하고, 3벳을 맞으면 폴드한다.`;
+    if (best === "raise") return V3_RAISE[cat] || "블로커와 보드 커버리지를 위한 저빈도 4벳 블러프다.";
+    if (best === "call") return (V3_CALL[cat] || "수티드 덕분에 이 가격이면 간신히 콜할 수 있다.") + (inPos(s) ? " 포지션도 있다." : "");
+    return `3벳을 맞은 상황이라 필요 에퀴티가 약 ${need}%${inPos(s) ? "로 높다" : "인데 포지션도 없다"}. ${V3_FOLD[cat] || RFI_FOLD[cat] || RFI_FOLD.trash}`;
+  }
   const tight = s => s.villain === "UTG" || s.villain === "HJ";
 
   const behind = s => Engine.POSITIONS.length - 1 - Engine.POSITIONS.indexOf(s.hero);
@@ -1765,6 +1890,7 @@ const Coach = (() => {
   function reason(sc, cat, best) {
     const s = sc.spot;
     if (s.mode === "rfi") return best === "raise" ? RFI_RAISE[cat] : `뒤에 ${behind(s)}명이 남아 있다. ${RFI_FOLD[cat] || RFI_FOLD.trash}`;
+    if (s.mode === "vs3bet") return reason3bet(sc, cat, best);
     // 앞 포지션 오픈에는 "넓은 레인지"를 전제로 한 문구를 쓰지 않는다
     if (best === "raise" && tight(s) && cat === "bigPair") return `${s.villain}의 탄탄한 레인지에도 앞서므로 팟을 키우는 밸류 3벳이다.`;
     if (best === "raise") return VS_RAISE[cat];
@@ -1781,6 +1907,11 @@ const Coach = (() => {
     const s = sc.spot, rfi = s.mode === "rfi";
     if (rfi && action === "call") return best === "fold" ? "폴드할 핸드로 림프하면 뒤에서 레이즈를 맞는다." : "림프는 블라인드를 바로 따낼 기회를 버린다.";
     if (rfi) return action === "fold" ? "수익 나는 오픈을 놓쳤다." : `${s.hero}에서는 너무 느슨한 오픈이다.`;
+    if (s.mode === "vs3bet") {
+      if (action === "fold") return "3벳에 너무 쉽게 접었다.";
+      if (action === "call") return best === "raise" ? "콜만 하면 4벳으로 얻을 밸류와 폴드 에퀴티를 놓친다." : "3벳을 콜하면 손해다.";
+      return best === "call" ? "4벳은 과하다. 더 강한 핸드만 남는다." : "4벳 블러프로 쓰기에도 부족하다.";
+    }
     if (action === "fold") return "너무 타이트한 폴드다.";
     if (action === "call") return best === "raise" ? (s.hero === "SB" ? "SB 콜은 포지션도 없이 BB의 스퀴즈까지 허용한다." : "콜만 하면 받을 밸류를 놓친다.") : "콜하면 손해다.";
     return best === "call" ? "3벳은 과하다." : "3벳 블러프로 쓰기에도 부족하다.";
@@ -1793,7 +1924,7 @@ const Coach = (() => {
     else if (result.verdict === "Acceptable") lead = `${label(s, action)}도 ${f[action]}% 섞이지만 주력은 ${label(s, best)}다.`;
     else if (result.best.length > 1) lead = `${result.best.map(a => label(s, a)).join(", ")} 빈도가 비슷해 모두 좋다.`;
     else if (result.top < 75) lead = `빈도가 갈리는 핸드지만 ${label(s, best)}가 주력이다.`;
-    return (lead + " " + reason(sc, cat, best)).trim().replace(/3벳가/g, "3벳이").replace(/콜가/g, "콜이").replace(/3벳다/g, "3벳이다").replace(/콜다/g, "콜이다");
+    return (lead + " " + reason(sc, cat, best)).trim().replace(/벳가/g, "벳이").replace(/콜가/g, "콜이").replace(/벳다/g, "벳이다").replace(/콜다/g, "콜이다");
   }
 
   /* ── 봇 대전 힌트: 성향 × 상황별 익스플로잇 팁 ─────────────── */
@@ -1879,7 +2010,7 @@ const Coach = (() => {
   }
   /* ── 상세 해설 (프리플랍 드릴) ─────────────────────────────── */
   const AFTER_FLOP = ["SB", "BB", "UTG", "HJ", "CO", "BTN"]; // 플랍 이후 액션 순서
-  const EN_NAME = (spot, a) => spot.mode === "vsOpen" && a === "raise" ? "3벳" : label(spot, a);
+  const EN_NAME = label;
   const topic = name => name + (/[벳콜]$/.test(name) ? "은" : "는");
   const pc = x => Math.round(x * 100) + "%";
   const choose3 = n => n * (n - 1) * (n - 2) / 6;
@@ -1904,8 +2035,8 @@ const Coach = (() => {
       if (better >= 3) cons.push(`${h[0]}를 맞혀도 더 좋은 키커가 ${better}종류라 지배당하기 쉽다`);
       else if (better <= 1 && b <= 4) pros.push("키커가 좋아 탑페어를 만들면 대부분의 콜 핸드에 앞선다");
     }
-    if (spot.mode === "vsOpen") {
-      const ip = AFTER_FLOP.indexOf(spot.hero) > AFTER_FLOP.indexOf(spot.villain);
+    if (spot.mode !== "rfi") {
+      const ip = inPos(spot);
       (ip ? pros : cons).push(ip ? "플랍 이후 뒤에 액션해 에퀴티를 잘 실현한다" : "플랍 이후 먼저 액션해야 해 가진 에퀴티를 다 실현하지 못한다");
     } else if (behind(spot) >= 4) cons.push(`뒤에 ${behind(spot)}명이 남아 더 강한 핸드를 만날 가능성이 크다`);
     else if (behind(spot) <= 2) pros.push(`뒤에 ${behind(spot)}명뿐이라 블라인드를 바로 따낼 때가 많다`);
@@ -1938,6 +2069,9 @@ const Coach = (() => {
       const pct = Math.max(1, Math.round(Engine.PERCENTILE[sc.hand]));
       const need = (s.raiseTo - (sc.bets[s.hero] || 0)) / (s.raiseTo - (sc.bets[s.hero] || 0) + sc.pot);
       context = `${s.hero}의 오픈 폭은 약 ${Math.round(hero.raise)}%이고 이 핸드는 상위 약 ${pct}%다. ${s.raiseTo}bb 오픈은 남은 상대가 모두 접는 비율이 ${pc(need)}를 넘으면 그 자체로 이득이고, 뒤에 ${behind(s)}명이 남아 있다.`;
+    } else if (s.mode === "vs3bet") {
+      const three = Math.round(Ranges.summary(Ranges.byId[`${s.villain}_vs_${s.hero}`]).raise), cost = s.raiseTo - sc.bets[s.hero];
+      context = `${s.hero} 오픈이 ${s.villain}의 ${s.threeTo}bb 3벳을 맞은 상황이다. ${s.villain}의 3벳 폭은 약 ${three}%다. 콜은 ${sc.owed}bb를 내고 ${sc.pot}bb를 노려 필요 에퀴티가 ${pc(sc.odds)}, 4벳은 ${s.raiseTo}bb라 상대가 ${pc(cost / (cost + sc.pot))} 접어야 바로 이득이다. ${s.hero}${["UTG", "BTN"].includes(s.hero) ? "은" : "는"} 오픈한 핸드 중 4벳 ${Math.round(hero.raise)}%, 콜 ${Math.round(hero.call)}%로 방어한다.`;
     } else {
       const open = Math.round(Ranges.summary(Ranges.byId[s.villain + "_RFI"]).raise), cost = s.raiseTo - (sc.bets[s.hero] || 0);
       context = `${s.villain}의 오픈 폭은 약 ${open}%로 ${open < 22 ? "좁고 강하다" : open < 35 ? "중간 정도다" : "넓고 약한 핸드가 많다"}. 콜은 ${sc.owed}bb를 내고 ${sc.pot}bb를 노려 필요 에퀴티가 ${pc(sc.odds)}, 3벳은 ${s.raiseTo}bb라 상대가 ${pc(cost / (cost + sc.pot))} 접어야 바로 이득이다. ${s.hero}는 여기서 3벳 ${Math.round(hero.raise)}%, 콜 ${Math.round(hero.call)}%로 방어한다.`;
@@ -2712,7 +2846,8 @@ const HandText = (() => {
   /** → { hand, board, pot, bet, foes, found: { pot, bet, foes }, missing: [], warnings: [] } */
   function parseHandText(rawText) {
     const warnings = [], missing = [];
-    const text = String(rawText ?? "").replace(/[\uFE0E\uFE0F]/g, "").replace(/[♠♤]/g, "s").replace(/[♥♡]/g, "h").replace(/[♦♢]/g, "d").replace(/[♣♧]/g, "c").replace(/(^|[^0-9.])10(?=[shdc](?![a-z]{2}))/gi, "$1T");
+    // "# 기록" 아래는 NutLab이 복사한 핸드의 액션 기록이라 읽지 않는다
+    const text = String(rawText ?? "").split(/^#\s*기록/m)[0].replace(/[\uFE0E\uFE0F]/g, "").replace(/[♠♤]/g, "s").replace(/[♥♡]/g, "h").replace(/[♦♢]/g, "d").replace(/[♣♧]/g, "c").replace(/(^|[^0-9.])10(?=[shdc](?![a-z]{2}))/gi, "$1T");
 
     /* 보드: Board 또는 Flop + Turn + River. 턴·리버 줄에 앞 카드까지 다 적힌 로그도 받는다. */
     const spots = { board: after(text, "board", 3, 5).at(-1), flop: after(text, "flop", 3, 3)[0], turn: after(text, "turn", 1, 5)[0], river: after(text, "river", 1, 5)[0] };
@@ -2777,7 +2912,7 @@ const HandText = (() => {
 <script>
 /* ═══════════════════════════════════════════════════════════════
    statsdetail.js : 프리플랍 드릴의 유형별, 포지션별 기록. 기존 Store의 형식은 건드리지 않는다.
-   저장 키 holdem-drill:stats-detail:v1 = { type: { rfi, vsOpen }, pos: { UTG, … } }  각각 { total, ok }
+   저장 키 holdem-drill:stats-detail:v1 = { type: { rfi, vsOpen, vs3bet }, pos: { UTG, … } }  각각 { total, ok }
    ═══════════════════════════════════════════════════════════════ */
 const StatsDetail = (() => {
   const KEY = "holdem-drill:stats-detail:v1", MIN = 5; // 이보다 적게 푼 항목은 약점으로 꼽지 않는다
@@ -2792,7 +2927,7 @@ const StatsDetail = (() => {
   const row = (label, s) => ({ label, total: s?.total || 0, rate: s?.total ? s.ok / s.total : null });
   /** → { types, positions, weakest } */
   function report() {
-    const types = [row("첫 오픈 (RFI)", data.type.rfi), row("vs 오픈", data.type.vsOpen)];
+    const types = [row("첫 오픈 (RFI)", data.type.rfi), row("vs 오픈", data.type.vsOpen), row("vs 3벳", data.type.vs3bet)];
     const positions = Engine.POSITIONS.map(p => row(p, data.pos[p]));
     const weakest = positions.filter(x => x.total >= MIN).sort((a, b) => a.rate - b.rate)[0];
     return { types, positions, weakest: weakest && weakest.rate < 1 ? weakest : null };
@@ -2909,6 +3044,100 @@ const Ring = (() => {
 
 <script>
 /* ═══════════════════════════════════════════════════════════════
+   ringlog.js : 링게임에서 끝난 핸드의 기록. 진행과 스택은 ring.js가 맡고, 여기서는 읽기용 사본만 쌓는다.
+   저장 키 holdem-drill:ring-log:v1 = { hands: [최신순, 최대 25개] }
+   항목 { at, hand: "AhKd", pos, board, net(bb), rows: [[스트리트, 새 카드, 액션 요약], …], snap }
+   snap = 분석기로 넘길 결정 장면 { board, pot, bet, stack, foes, foe(성향), range, mine } 또는 플랍을 못 본 핸드면 null. 금액은 bb
+   ═══════════════════════════════════════════════════════════════ */
+const RingLog = (() => {
+  const KEY = "holdem-drill:ring-log:v1", MAX = 25;
+  const isNum = x => typeof x === "number" && Number.isFinite(x), isText = x => typeof x === "string";
+  const isCards = (x, sizes) => isText(x) && sizes.includes(x.length / 2) && /^([2-9TJQKA][shdc])*$/.test(x);
+  const okSnap = x => x === null || x && isCards(x.board, [3, 4, 5]) && [x.pot, x.bet, x.stack].every(isNum) && [1, 2, 3, 4, 5].includes(x.foes)
+    && (x.foe === null || Object.hasOwn(Bots.STYLES, x.foe)) && [x.range, x.mine].every(id => Ranges.opponents.some(o => o.id === id));
+  const okHand = x => x && isNum(x.at) && isNum(x.net) && isCards(x.hand, [2]) && isCards(x.board, [0, 3, 4, 5]) && Engine.POSITIONS.includes(x.pos)
+    && Array.isArray(x.rows) && x.rows.every(r => Array.isArray(r) && r.length === 3 && isText(r[0]) && isCards(r[1], [0, 1, 3]) && isText(r[2])) && okSnap(x.snap);
+  let hands = [];
+  try { const old = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(old?.hands)) hands = old.hands.filter(okHand).slice(0, MAX); } catch {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ hands })); } catch {} };
+  /** HandText.parseHandText가 읽을 수 있는 글. "# 기록" 아래는 사람이 읽는 부분이라 파서가 건너뛴다. */
+  function toText(x) {
+    const show = str => (str.match(/../g) || []).map(c => HandText.show({ r: c[0], s: c[1] })).join(" "), b = x.snap?.board || "";
+    const two = n => String(n).padStart(2, "0"), d = new Date(x.at);
+    const scene = b ? [`Flop: ${show(b.slice(0, 6))}`, ...(b.length > 6 ? [`Turn: ${show(b.slice(6, 8))}`] : []), ...(b.length > 8 ? [`River: ${show(b.slice(8))}`] : []),
+      `Pot ${x.snap.pot}bb`, ...(x.snap.bet > 0 ? [`Bet ${x.snap.bet}bb`] : []), `vs ${x.snap.foes}`] : [];
+    return [`Hero: ${show(x.hand)} (${x.pos})`, ...scene, "",
+      `# 기록 (NutLab 링게임, ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}, 손익 ${x.net > 0 ? "+" : ""}${x.net}bb)`,
+      ...x.rows.map(([name, cards, acts]) => [name, cards && show(cards), acts].filter(Boolean).join(" "))].join("\n");
+  }
+  return { MAX, get list() { return hands; }, add(x) { hands = [x, ...hands].slice(0, MAX); save(); }, toText };
+})();
+</script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   backup.js : 저장 기록 전체를 JSON 파일로 내보내고, 검사를 통과한 파일만 되돌린다. 저장 키와 구조는 바꾸지 않는다.
+   파일 형식 { app: "NutLab", version: 1, exportedAt, data: { 저장 키: 값 } }. 기록이 없는 키는 파일에 넣지 않는다.
+   ═══════════════════════════════════════════════════════════════ */
+const Backup = (() => {
+  const N = "number", S = "string", B = "boolean", score = { total: N, ok: N, streak: N }, count = { total: N, ok: N }, each = shape => ({ "*": shape });
+  /* 키마다 앱이 시작할 때 읽는 필드의 형식. "*"는 모든 항목. 없는 필드는 앱이 기본값으로 채우므로 통과시킨다. */
+  const KEYS = {
+    "holdem-drill:v1": { stats: score, notes: each({ spot: S, hand: S, misses: N, wins: N, at: N }), filter: S },
+    "holdem-drill:flop:v1": score,
+    "holdem-drill:turnriver:v1": score,
+    "holdem-drill:postnotes:v1": each({ street: S, hero: S, villain: S, hand: S, board: S, at: N }),
+    "holdem-drill:battle:v1": { hands: N, net: N, badges: B, hint: B },
+    "holdem-drill:sng:v1": { stats: { played: N, won: N } },
+    "holdem-drill:ring:v1": { hands: N, buyin: N, button: N, kind: S },
+    "holdem-drill:ring-log:v1": {}, // 항목은 RingLog가 불러올 때 하나씩 검사한다
+    "holdem-drill:stats-detail:v1": { type: each(count), pos: each(count) },
+    "holdem-drill:ui:v1": {}
+  };
+  const isObject = x => !!x && typeof x === "object" && !Array.isArray(x);
+  function fits(x, shape) {
+    if (typeof shape === "string") return typeof x === shape;
+    if (!isObject(x)) return false;
+    if (shape["*"]) return Object.values(x).every(v => fits(v, shape["*"]));
+    return Object.entries(shape).every(([k, want]) => !Object.hasOwn(x, k) || fits(x[k], want));
+  }
+  /** 화면에 그대로 들어가는 값이므로 태그 문자가 든 파일은 받지 않는다. 내 이름은 앱이 따로 처리한다. */
+  const clean = x => typeof x === "string" ? !/[<>"]/.test(x) : !x || typeof x !== "object" || Object.entries(x).every(([k, v]) => clean(k) && clean(v));
+
+  function collect() {
+    const data = {};
+    for (const key of Object.keys(KEYS)) { try { const x = JSON.parse(localStorage.getItem(key)); if (x !== null) data[key] = x; } catch {} }
+    return { app: "NutLab", version: 1, exportedAt: new Date().toISOString(), data };
+  }
+  function fileName(d = new Date()) { return `nutlab-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`; }
+  /** 파일 내용 → { data, exportedAt } 또는 { error }. 저장소는 건드리지 않는다. */
+  function check(text) {
+    let file;
+    try { file = JSON.parse(text.replace(/^\uFEFF/, "")); } catch { return { error: "JSON 파일로 읽을 수 없다." }; }
+    if (!isObject(file) || !isObject(file.data)) return { error: "NutLab 백업 파일이 아니다." };
+    const names = Object.keys(file.data), odd = names.filter(k => !Object.hasOwn(KEYS, k));
+    if (!names.length) return { error: "백업 파일에 기록이 없다." };
+    if (odd.length) return { error: `모르는 저장 키가 ${odd.length}개 들어 있다.` };
+    const broken = names.find(k => !fits(file.data[k], KEYS[k]) || (k !== "holdem-drill:ui:v1" && !clean(file.data[k])));
+    if (broken) return { error: `${broken} 기록의 형식이 맞지 않는다.` };
+    return { data: file.data, exportedAt: file.exportedAt };
+  }
+  /** 검사를 통과한 값만 덮어쓴다. 하나라도 저장에 실패하면 모두 원래대로 돌리고 false */
+  function restore(data) {
+    const before = Object.keys(data).map(k => [k, localStorage.getItem(k)]);
+    try { for (const [k, x] of Object.entries(data)) localStorage.setItem(k, JSON.stringify(x)); return true; }
+    catch {
+      for (const [k] of before) localStorage.removeItem(k);
+      for (const [k, old] of before) if (old !== null) localStorage.setItem(k, old);
+      return false;
+    }
+  }
+  return { KEYS: Object.keys(KEYS), collect, fileName, check, restore };
+})();
+</script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
    ui.js : 화면과 입력. 채점과 데이터는 위 모듈에 맡긴다.
    홈(#home), 드릴(#play), 플랍 드릴(#flop-drill), 턴·리버 드릴(#tr-drill), 봇 대전(#battle), 분석기(#lab), 레인지 차트(#chart), 오답 노트(#notes) 화면을 setView가 전환한다.
    ═══════════════════════════════════════════════════════════════ */
@@ -2918,8 +3147,8 @@ const Ring = (() => {
   const VERDICT_KO = { Optimal: "최선", Acceptable: "혼합 전략", Blunder: "실수" };
   const state = { tab: "home", review: null, sc: null, answered: false, shownAt: 0, recent: [], armed: false, noteTab: "all", noteView: "list", noteTexture: null, noteSort: false, statsOpen: false };
 
-  const actName = (spot, a) => spot.mode === "vsOpen" && a === "raise" ? "3-Bet" : spot.mode === "rfi" && a === "call" ? "Limp" : EN[a];
-  const spotName = s => s.mode === "rfi" ? `${s.hero} 첫 오픈` : `${s.hero} vs ${s.villain} 오픈`;
+  const actName = (spot, a) => spot.mode === "vsOpen" && a === "raise" ? "3-Bet" : spot.mode === "vs3bet" && a === "raise" ? "4-Bet" : spot.mode === "rfi" && a === "call" ? "Limp" : EN[a];
+  const spotName = s => s.mode === "rfi" ? `${s.hero} 첫 오픈` : s.mode === "vs3bet" ? `${s.hero} 오픈 vs ${s.villain} 3벳` : `${s.hero} vs ${s.villain} 오픈`;
 
   /* 화면 설정 (기록과 무관) */
   const UI_KEY = "holdem-drill:ui:v1";
@@ -2953,12 +3182,12 @@ const Ring = (() => {
   const at = ([x, y]) => `left:${x}%;top:${y}%`;
 
   function renderTable(sc) {
-    const P = Engine.POSITIONS, me = P.indexOf(sc.spot.hero);
+    const P = Engine.POSITIONS, me = P.indexOf(sc.spot.hero), three = sc.spot.mode === "vs3bet";
     let html = `<div class="felt"></div><div class="pot">팟 <b>${sc.pot}</b>bb</div>`;
     P.forEach((p, i) => {
       const slot = (i - me + 6) % 6, bet = sc.bets[p], opened = p === sc.spot.villain;
-      const cls = slot === 0 ? "hero" : opened ? "open" : i < me ? "out" : "";
-      const sub = opened ? "오픈" : i < me ? "폴드" : "대기";
+      const cls = slot === 0 ? "hero" : opened ? "open" : three || i < me ? "out" : "";
+      const sub = opened ? (three ? "3벳" : "오픈") : three || i < me ? "폴드" : "대기";
       html += `<div class="seat ${cls}" style="${at(SEATS[slot])}">${slot === 0 ? `${p} · 나` : `${p}<small>${sub}</small>`}</div>`;
       if (bet) html += `<div class="bet ${opened ? "big" : ""}" style="${at(BETS[slot])}"><i></i>${bet}</div>`;
       if (p === "BTN") html += `<div class="btn-d" style="${at(DEALER[slot])}" aria-label="딜러 버튼">D</div>`;
@@ -2967,10 +3196,10 @@ const Ring = (() => {
   }
 
   function renderQuestion(sc) {
-    const s = sc.spot, rfi = s.mode === "rfi";
+    const s = sc.spot, rfi = s.mode === "rfi", three = s.mode === "vs3bet";
     const sub = { fold: "접기", call: rfi ? "1bb 림프" : `${sc.owed}bb 추가`, raise: `${s.raiseTo}bb로` };
-    $("panel").innerHTML = `<div class="ask"><h2>${rfi ? `${s.hero}, 아직 아무도 안 들어왔다` : `${s.villain}${["UTG", "BTN"].includes(s.villain) ? "이" : "가"} ${s.openTo}bb로 오픈했다`}</h2>
-      <p>${rfi ? `뒤에 ${5 - Engine.POSITIONS.indexOf(s.hero)}명 남음, 스택 100bb` : `나는 ${s.hero}, 콜에 필요한 에퀴티 약 ${Math.round(sc.odds * 100)}%`}</p></div>
+    $("panel").innerHTML = `<div class="ask"><h2>${rfi ? `${s.hero}, 아직 아무도 안 들어왔다` : `${s.villain}${["UTG", "BTN"].includes(s.villain) ? "이" : "가"} ${three ? `${s.threeTo}bb로 3벳했다` : `${s.openTo}bb로 오픈했다`}`}</h2>
+      <p>${rfi ? `뒤에 ${5 - Engine.POSITIONS.indexOf(s.hero)}명 남음, 스택 100bb` : `나는 ${s.hero}${three ? ` ${s.openTo}bb 오픈` : ""}, 콜에 필요한 에퀴티 약 ${Math.round(sc.odds * 100)}%`}</p></div>
       <div class="acts">${["fold", "call", "raise"].map(a => s.actions.includes(a)
         ? `<button class="a-${a}" data-act="${a}">${actName(s, a)}<small>${sub[a]}</small></button>`
         : `<button disabled>Limp<small>제외된 전략</small></button>`).join("")}</div>`;
@@ -3050,7 +3279,7 @@ const Ring = (() => {
   const STREET = { flop: "플랍", turn: "턴", river: "리버" };
   /** 약점 집계용 상황 이름 */
   function situation(n) {
-    if (!n.street) { const s = Ranges.byId[n.spot]; return s.mode === "rfi" ? `${s.hero} 첫 오픈` : `${s.hero} vs ${s.villain}`; }
+    if (!n.street) { const s = Ranges.byId[n.spot]; return s.mode === "vsOpen" ? `${s.hero} vs ${s.villain}` : spotName(s); }
     if (n.street === "flop") return `플랍 ${Engine.boardTexture(PostNotes.cards(n.board)).type} 보드`;
     return n.street === "turn" ? (n.mode === "bet" ? "턴 배럴" : "턴 벳 대응") : n.mode === "bet" ? "리버 벳 결정" : "리버 블러프 캐처";
   }
@@ -3100,7 +3329,42 @@ const Ring = (() => {
         <span class="r-sum"><span>Blunder <b class="${x.blunder ? "bl" : ""}">${x.blunder}</b></span><span>Mistake <b class="${x.mistake ? "mi" : ""}">${x.mistake}</b></span><span>평균 EV Loss <b>${x.avgLoss === null ? "–" : `약 ${x.avgLoss}bb`}</b></span></span></button></li>`; }).join("")}</ul>
       <p class="lead">심각도와 EV Loss는 턴·리버에서 벳을 마주한 문제에만 있다. 평균도 그 문제들만으로 낸 근사치다.</p>`;
   }
-  function renderNotes() {
+  /* 백업과 복원: 오답 노트 맨 아래. pending = 검사를 통과해 확인을 기다리는 파일 */
+  const backup = { pending: null, text: "", bad: false };
+  function renderBackup() {
+    const p = backup.pending;
+    $("backup").innerHTML = `<h2>기록 백업</h2><p class="lead">정답률, 오답, 봇 대전 기록과 설정을 파일 하나로 저장한다. 앱을 지우거나 폰을 바꿔도 되돌릴 수 있다.</p>
+      ${backup.text ? `<p class="msg ${backup.bad ? "bad" : ""}" role="status">${backup.text}</p>` : ""}
+      <div class="pair">${p ? `<button id="backup-no">취소</button><button class="yes" id="backup-yes">덮어쓰기</button>` : `<button id="backup-out">백업 내보내기</button><button id="backup-in">백업 불러오기</button>`}</div>
+      <input type="file" id="backup-file" accept=".json,application/json" hidden>`;
+  }
+  function sayBackup(text, bad = false, pending = null) { Object.assign(backup, { text, bad, pending }); renderBackup(); $("backup").scrollIntoView({ block: "nearest" }); }
+  async function exportBackup() {
+    const file = new File([JSON.stringify(Backup.collect(), null, 1)], Backup.fileName(), { type: "application/json" });
+    // 홈 화면에 추가한 아이폰 앱은 다운로드 링크가 잘 되지 않아 공유 창("파일에 저장")을 쓴다
+    if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return sayBackup("백업 파일을 내보냈다."); }
+      catch (err) { if (err.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"), url = URL.createObjectURL(file);
+    a.href = url; a.download = file.name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    sayBackup(`${file.name} 파일을 내보냈다.`);
+  }
+  async function readBackup(file) {
+    let x;
+    try { x = Backup.check(await file.text()); } catch { x = { error: "파일을 읽지 못했다." }; }
+    if (x.error) return sayBackup(`${x.error} 지금 기록은 그대로다.`, true);
+    const day = new Date(x.exportedAt), n = Object.keys(x.data["holdem-drill:v1"]?.notes || {}).length + Object.values(x.data["holdem-drill:postnotes:v1"] || {}).filter(v => v.source !== "battle").length;
+    sayBackup(`${isNaN(day) ? "" : `${day.toLocaleDateString("ko-KR")}에 만든 `}백업이다. 오답 ${n}개가 들어 있다. 덮어쓰면 지금 기록은 백업 내용으로 바뀐다.`, false, x.data);
+  }
+  function restoreBackup() {
+    if (!Backup.restore(backup.pending)) return sayBackup("저장 공간이 모자라 복원하지 못했다. 지금 기록은 그대로다.", true);
+    location.reload();
+  }
+  function renderNotes() { drawNotes(); $("notes").insertAdjacentHTML("beforeend", `<section class="backup" id="backup"></section>`); renderBackup(); }
+  function drawNotes() {
     const all = allNotes(), list = shownNotes(), weak = weakSpots();
     state.armed = false;
     if (!all.length) {
@@ -3168,7 +3432,7 @@ const Ring = (() => {
      Game이 진행을, Bots가 판단을 맡고 여기서는 속도와 화면만 다룬다.
      나는 항상 0번 자리, 봇은 1~5번 자리에 고정되고 버튼만 돈다. */
   const HERO = 0, PACE = { bot: 480, street: 620, away: 130 };
-  const bt = { g: null, timer: 0, button: Math.floor(Math.random() * 6), picking: false, turnAt: 0, review: null, boardSeen: 0, fresh: false,
+  const bt = { g: null, timer: 0, button: Math.floor(Math.random() * 6), picking: false, turnAt: 0, review: null, reviews: [], boardSeen: 0, fresh: false,
     mode: "cash", over: null, level: null, ungraded: null, leaks: [], names: [], styles: [], cast: [], profiles: null, logOpen: false };
   /* 캐시(스팟 연습), 링게임, 싯앤고는 각자 진행 중인 핸드를 갖는다. 모드를 바꾸면 통째로 갈아 끼운다. */
   const saved = {};
@@ -3178,7 +3442,7 @@ const Ring = (() => {
     if (mode === bt.mode) return;
     clearTimeout(bt.timer);
     saved[bt.mode] = keep();
-    Object.assign(bt, saved[mode] || { g: null, picking: false, turnAt: 0, review: null, boardSeen: 0, fresh: false, over: null, level: null, ungraded: null, leaks: [], names: [], styles: [], cast: [], profiles: null, logOpen: false }, { mode });
+    Object.assign(bt, saved[mode] || { g: null, picking: false, turnAt: 0, review: null, reviews: [], boardSeen: 0, fresh: false, over: null, level: null, ungraded: null, leaks: [], names: [], styles: [], cast: [], profiles: null, logOpen: false }, { mode });
     if (!bt.names.length && mode === "cash") seat(Bots.deal());
     if (!bt.names.length && mode === "ring") seat(Ring.cast);
     if (!bt.names.length && mode === "sng" && Sng.game) seat(Sng.game.cast);
@@ -3222,7 +3486,7 @@ const Ring = (() => {
       bt.button = (bt.button + 1) % 6;
       bt.g = Game.create({ button: bt.button });
     }
-    Object.assign(bt, { review: null, ungraded: null, leaks: [], boardSeen: 0, fresh: true });
+    Object.assign(bt, { review: null, reviews: [], ungraded: null, leaks: [], boardSeen: 0, fresh: true });
     if (bt.g.toAct === HERO) startTurn(); // 내가 첫 차례인 핸드
     renderBattle();
     schedule();
@@ -3289,7 +3553,7 @@ const Ring = (() => {
     // SB 림프처럼 레인지에서 제외한 액션은 채점하지 않는다
     if (spot && spot.actions.includes(type)) {
       const sc = Engine.createScenario(spot, Engine.normalizeHand(...hole)), res = Engine.grade(spot.table[sc.hand], type);
-      bt.review = { sc, action: type, res, text: Coach.comment(sc, type, res) };
+      bt.reviews.push(bt.review = { sc, action: type, res, text: Coach.comment(sc, type, res) }); // 오픈과 3벳 대응을 각각 채점한다
     }
     const strength = g.board.length ? Engine.handStrength(hole, g.board).label : Engine.normalizeHand(...hole);
     const entry = Game.act(g, type, type === "raise" ? to ?? sizeOptions(g)[size].to : undefined);
@@ -3304,9 +3568,10 @@ const Ring = (() => {
     const net = bt.g.result.net[HERO];
     if (bt.mode === "cash") Store.recordBattle(net); else if (bt.mode === "ring") Ring.finishHand(bt.g); else bt.over = Sng.finishHand(bt.g);
     // 네 번째 인자 true: 드릴의 정답률과 연속 기록은 건드리지 않고 오답 노트에만 저장
-    if (bt.review?.res.verdict === "Blunder") Store.record(bt.review.sc, bt.review.action, "Blunder", true);
+    for (const x of bt.reviews) if (x.res.verdict === "Blunder") Store.record(x.sc, x.action, "Blunder", true);
     bt.leaks = findLeaks(bt.g);
     if (bt.mode !== "sng") saveLeaks(bt.g);
+    if (bt.mode === "ring") logHand(bt.g);
     bt.turnAt = performance.now();
     renderStats();
   }
@@ -3348,6 +3613,7 @@ const Ring = (() => {
     for (const m of ["cash", "ring", "sng"]) $("mode-" + m).setAttribute("aria-pressed", bt.mode === m);
     $("ring-tools").hidden = bt.mode !== "ring";
     for (const b of $("ring-tools").querySelectorAll("[data-kind]")) b.setAttribute("aria-pressed", b.dataset.kind === (ringNext || Ring.kind));
+    $("ring-history").textContent = `최근 핸드 (${RingLog.list.length})`;
     $("ring-note").textContent = ringNext ? "이 핸드가 끝나면 새 상대가 앉는다." : "섞으면 상대 5명이 100bb로 새로 앉고 내 스택은 그대로다. 균형은 성향별 1명씩이다.";
   }
   function closeMenu() { $("mode-menu").hidden = true; $("bt-mode").setAttribute("aria-expanded", "false"); }
@@ -3356,16 +3622,60 @@ const Ring = (() => {
   /* 링게임 액션 기록: 스트리트마다 한 줄 */
   const STREET_EN = { preflop: "PREFLOP", flop: "FLOP", turn: "TURN", river: "RIVER" };
   const streetNow = g => g.over && g.result.showdown ? "SHOWDOWN" : STREET_EN[g.street];
-  function flowHTML(g) {
+  /** 스트리트마다 [이름, 새로 깔린 카드, 액션 요약]. me = 나를 부르는 이름, name = 승자 이름을 만드는 함수 */
+  function flowRows(g, me, name) {
     const from = { preflop: [0, 0], flop: [0, 3], turn: [3, 4], river: [4, 5] };
     const rows = Object.keys(STREET_EN).filter(k => k === "preflop" || g.board.length >= from[k][1]).map(k => {
-      const acts = g.log.filter(e => e.street === k).map(e => `${e.seat === HERO ? myName() || "나" : e.pos} ${actText(e)}`), cards = g.board.slice(...from[k]);
-      return `<li><b>${STREET_EN[k]}</b>${cards.length ? `<span class="suits">${suitText(cards.map(c => c.r + c.s).join(""))}</span> ` : ""}${acts.join(" → ") || (cards.length ? "액션 없음" : "아직 액션이 없다")}</li>`;
+      const acts = g.log.filter(e => e.street === k).map(e => `${e.seat === HERO ? me : e.pos} ${actText(e)}`), cards = g.board.slice(...from[k]);
+      return [STREET_EN[k], cards.map(c => c.r + c.s).join(""), acts.join(" → ") || (cards.length ? "액션 없음" : "아직 액션이 없다")];
     });
-    if (g.over) rows.push(`<li><b>${g.result.showdown ? "SHOWDOWN" : "WIN"}</b>${winText(g)}</li>`);
-    return `<ul class="flow">${rows.join("")}</ul>`;
+    if (g.over) rows.push([g.result.showdown ? "SHOWDOWN" : "WIN", "", winText(g, name)]);
+    return rows;
   }
-  const winText = g => g.result.winners.map(s => `${who(s)} ${bbs(g.result.won[s])} 획득${g.result.showdown ? ` (${g.result.names[s]})` : ""}`).join(", ");
+  const rowsHTML = rows => `<ul class="flow">${rows.map(([name, cards, text]) => `<li><b>${name}</b>${cards ? `<span class="suits">${suitText(cards)}</span> ` : ""}${text}</li>`).join("")}</ul>`;
+  const flowHTML = g => rowsHTML(flowRows(g, myName() || "나"));
+  const winText = (g, name = who) => g.result.winners.map(s => `${name(s)} ${bbs(g.result.won[s])} 획득${g.result.showdown ? ` (${g.result.names[s]})` : ""}`).join(", ");
+  /* 최근 핸드: 끝난 링게임 핸드를 다시 본다 */
+  const HTML = str => String(str).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  function logHand(g) {
+    const text = cards => cards.map(c => c.r + c.s).join(""), t = analysisTarget(g);
+    let snap = null;
+    if (t.board.length >= 3) { const { pot, bet, stack, foes, foe, range, mine } = sceneOf(g, t); snap = { board: text(t.board), pot, bet, stack, foes, foe, range, mine }; }
+    // 이름과 배지 설정은 나중에 바뀔 수 있으므로 나는 "나", 상대는 포지션과 닉네임으로만 남긴다
+    const rows = flowRows(g, "나", seat => seat === HERO ? "나" : `${g.players[seat].pos} ${bt.names[seat]}`);
+    RingLog.add({ at: Date.now(), hand: text(g.players[HERO].hole), pos: g.players[HERO].pos, board: text(g.board), net: inBB(g.result.net[HERO]), rows, snap });
+  }
+  const history = { at: null, text: "", manual: false }; // at = 열어 둔 핸드의 시각, 목록이면 null
+  const netHTML = x => `<b class="hand-net ${x > 0 ? "plus" : x < 0 ? "minus" : ""}">${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}bb</b>`;
+  const timeText = at => new Date(at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  function renderHistory() {
+    const x = history.at === null ? null : RingLog.list.find(h => h.at === history.at);
+    $("history").innerHTML = x
+      ? `<div class="top"><button data-list>← 목록</button><h2>${HTML(x.pos)}</h2><button data-close>닫기</button></div>
+        <div class="hand-head"><span class="suits">${suitText(x.hand)}</span><small>${timeText(x.at)}</small>${netHTML(x.net)}</div>
+        ${rowsHTML(x.rows.map(([name, cards, text]) => [HTML(name), cards, HTML(text)]))}
+        <div class="pair"><button data-copy>텍스트 복사</button><button class="go" data-open>분석기로 열기</button></div>
+        <p class="msg" role="status">${history.text || (x.snap ? "분석기는 마지막으로 벳을 마주한 장면(없으면 마지막 결정)을 연다." : "플랍 전에 끝난 핸드라 분석기는 프리플랍 화면을 연다.")}</p>${history.manual ? `<textarea readonly aria-label="핸드 텍스트">${HTML(RingLog.toText(x))}</textarea>` : ""}`
+      : `<div class="top"><h2>최근 핸드 ${RingLog.list.length}개</h2><button data-close>닫기</button></div>
+        ${RingLog.list.length ? `<ul class="past">${RingLog.list.map(h => `<li><button data-hand="${h.at}"><span class="suits">${suitText(h.hand)}</span><span>${h.board ? `<span class="suits">${suitText(h.board)}</span>` : "플랍 전 종료"}<small>${HTML(h.pos)}, ${timeText(h.at)}</small></span>${netHTML(h.net)}</button></li>`).join("")}</ul>` : `<p class="msg">링게임에서 핸드를 끝내면 최근 ${RingLog.MAX}개까지 여기에 남는다.</p>`}`;
+  }
+  function openHistory() { closeMenu(); Object.assign(history, { at: null, text: "", manual: false }); $("history").hidden = false; renderHistory(); $("history").scrollTop = 0; }
+  function closeHistory() { $("history").hidden = true; }
+  async function copyHand() {
+    const text = RingLog.toText(RingLog.list.find(h => h.at === history.at));
+    let done = false;
+    try { await navigator.clipboard.writeText(text); done = true; } catch {}
+    Object.assign(history, { text: done ? "복사했다. 분석기의 텍스트 불러오기에 그대로 붙여 넣을 수 있다." : "자동으로 복사하지 못했다. 아래 글을 길게 눌러 복사한다.", manual: !done });
+    renderHistory();
+  }
+  function openLogged() {
+    const x = RingLog.list.find(h => h.at === history.at), hole = PostNotes.cards(x.hand);
+    closeHistory();
+    if (x.snap) return battleToLab({ ...x.snap, hole, board: PostNotes.cards(x.snap.board) });
+    Object.assign(lab, { hand: hole, board: [], open: true, tab: "hand", imported: "" });
+    state.tab = "lab";
+    setView();
+  }
   /** 링게임에서 나 또는 상대 전원이 칩을 잃어 핸드를 돌릴 수 없을 때 */
   function renderBroke() {
     $("bt-hintbox").hidden = true;
@@ -3456,12 +3766,12 @@ const Ring = (() => {
     const g = bt.g, r = g.result, net = r.net[HERO], rv = bt.review;
     const winners = winText(g), ring = bt.mode === "ring", broke = ring ? Ring.broke : [];
     const mine = g.log.filter(e => e.seat === HERO);
-    const graded = rv ? `<li class="graded ${rv.res.verdict}"><span><b>프리플랍 ${rv.res.verdict}</b> <strong>${rv.sc.hand}, ${spotName(rv.sc.spot)}, ${actName(rv.sc.spot, rv.action)}</strong><br>${rv.text}${rv.res.verdict === "Blunder" ? "<br><em>오답 노트에 저장됨</em>" : ""}</span></li>` : "";
+    const graded = bt.reviews.map(rv => `<li class="graded ${rv.res.verdict}"><span><b>프리플랍 ${rv.res.verdict}</b> <strong>${rv.sc.hand}, ${spotName(rv.sc.spot)}, ${actName(rv.sc.spot, rv.action)}</strong><br>${rv.text}${rv.res.verdict === "Blunder" ? "<br><em>오답 노트에 저장됨</em>" : ""}</span></li>`).join("");
     const leakRow = ({ entry: e, need, equity }) => `<li class="leak"><span><b>EV 손실 주의</b> <strong>${Game.STREET_KO[e.street]} ${actText(e)}</strong><br><em>${e.strength}, 필요 ${Math.round(need * 100)}%에 추정 에퀴티 ${Math.round(equity * 100)}%</em></span><button class="to-lab" data-leak-at="${g.log.indexOf(e)}">분석</button></li>`;
     const rows = mine.filter(e => !bt.leaks.some(x => x.entry === e)).map(e => `<li><span>${Game.STREET_KO[e.street]}</span><span><strong>${actText(e)}</strong> <em>${e.strength}, 팟 ${bbs(e.pot)}${e.toCall ? `, 필요 에퀴티 ${Math.round(e.toCall / (e.pot + e.toCall) * 100)}%` : ""}</em></span></li>`).join("");
     const none = rv ? "" : `<li><span>채점</span><em>${mine.length ? bt.ungraded || "프리플랍 레인지 데이터에 없는 상황이라 채점하지 않았다." : "내가 액션하기 전에 핸드가 끝났다."}</em></li>`;
     $("bt-panel").innerHTML = `${bt.over ? `<div class="final ${bt.over.won ? "plus" : "minus"}">${bt.over.won ? "우승! (600bb)" : `탈락! (${bt.over.rank}위 / 6명)`}</div>` : ""}<div class="result"><b class="${net > 0 ? "plus" : net < 0 ? "minus" : ""}">${signed(net)}</b><span>${winners}</span><button class="to-lab" data-lab>${ring ? "분석기에서<br>복기" : `${Game.STREET_KO[analysisTarget(g).street]} 분석`}</button></div>
-      <ul class="log" tabindex="0" aria-label="내 액션 기록">${ring ? `<li class="flow-row"><details class="fold"><summary><span><b>${streetNow(g)}</b> 액션 기록</span></summary>${flowHTML(g)}</details></li>` : ""}${graded}${levelRow()}${bt.leaks.map(leakRow).join("")}${rows}${none}${ring ? castRows(g) : ""}</ul>${bt.over ? `<button class="next" data-newgame>새 게임</button>` : `<div class="go-row">${bt.mode === "cash" ? `<button data-cast>상대<br>바꾸기</button>` : ""}${!ring ? "" : !Ring.canDeal() ? `<button data-ring-reset>테이블<br>리셋</button>` : broke.length ? `<button data-rebuy>봇 ${broke.length}명<br>리바이</button>` : `<button data-shuffle>테이블<br>섞기</button>`}${ring && !Ring.canDeal() ? `<button class="next" data-rebuy>리바이 (100bb)</button>` : `<button class="next" data-deal>다음 핸드</button>`}</div>`}`;
+      <ul class="log" tabindex="0" aria-label="내 액션 기록">${ring ? `<li class="flow-row"><details class="fold"><summary><span><b>${streetNow(g)}</b> 액션 기록</span></summary>${flowHTML(g)}</details></li>` : ""}${graded}${levelRow()}${bt.leaks.map(leakRow).join("")}${rows}${none}${ring ? `${castRows(g)}<li class="flow-row"><button class="to-history" data-history>최근 핸드 보기 (${RingLog.list.length})</button></li>` : ""}</ul>${bt.over ? `<button class="next" data-newgame>새 게임</button>` : `<div class="go-row">${bt.mode === "cash" ? `<button data-cast>상대<br>바꾸기</button>` : ""}${!ring ? "" : !Ring.canDeal() ? `<button data-ring-reset>테이블<br>리셋</button>` : broke.length ? `<button data-rebuy>봇 ${broke.length}명<br>리바이</button>` : `<button data-shuffle>테이블<br>섞기</button>`}${ring && !Ring.canDeal() ? `<button class="next" data-rebuy>리바이 (100bb)</button>` : `<button class="next" data-deal>다음 핸드</button>`}</div>`}`;
   }
 
   /** 로그의 i번째 액션 직전, 살아 있던 상대와의 유효 스택(칩). 주 상대가 없으면 스택이 가장 많은 상대를 본다.
@@ -3573,6 +3883,7 @@ const Ring = (() => {
     else if ("lab" in b.dataset) analyzeHand();
     else if (b.dataset.leakAt) analyzeHand(bt.g.log[b.dataset.leakAt]);
     else if ("skip" in b.dataset) skipToEnd();
+    else if ("history" in b.dataset) openHistory();
     else if (performance.now() - bt.turnAt < 250) return;
     else if ("deal" in b.dataset) newHand();
     else if ("cast" in b.dataset) newCast();
@@ -3591,7 +3902,17 @@ const Ring = (() => {
   document.addEventListener("click", e => { if (!$("mode-menu").hidden && !e.target.closest("#mode-menu,#bt-mode")) closeMenu(); });
   $("ring-tools").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (b) shuffleRing(b.dataset.kind); });
   $("ring-shuffle").addEventListener("click", () => shuffleRing());
-  const switchMode = mode => { closeMenu(); setMode(mode); setView(); };
+  $("ring-history").addEventListener("click", openHistory);
+  $("history").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.hand) { Object.assign(history, { at: +b.dataset.hand, text: "", manual: false }); renderHistory(); $("history").scrollTop = 0; }
+    else if ("list" in b.dataset) { history.at = null; renderHistory(); }
+    else if ("close" in b.dataset) closeHistory();
+    else if ("copy" in b.dataset) copyHand();
+    else if ("open" in b.dataset) openLogged();
+  });
+  const switchMode = mode => { closeHistory(); closeMenu(); setMode(mode); setView(); };
   $("mode-ring").addEventListener("click", () => switchMode("ring"));
   $("mode-cash").addEventListener("click", () => switchMode("cash"));
   $("mode-sng").addEventListener("click", () => switchMode("sng"));
@@ -3610,6 +3931,8 @@ const Ring = (() => {
   $("tab-battle").addEventListener("click", () => { if (state.tab === "battle") return; state.review = null; state.tab = "battle"; setView(); });
   addEventListener("keydown", e => {
     if (state.tab !== "battle" || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    // 최근 핸드를 보는 동안에는 게임 단축키를 막는다
+    if (!$("history").hidden) { if (e.key === "Escape") closeHistory(); return; }
     const k = e.key.toLowerCase(), type = { f: "fold", c: "call" }[k];
     // 사이즈를 고르는 중에는 1~5와 Esc만 받는다
     if (bt.picking && k !== " ") { if (bt.mode === "ring" && k === "enter" && !e.target.closest("button")) heroAct("raise", null, bt.raiseTo); else if (bt.mode === "ring" && /^[1-4]$/.test(k)) $("bt-panel").querySelectorAll("[data-to]")[k - 1].click(); else if (bt.mode !== "ring" && /^[1-5]$/.test(k)) heroAct("raise", k - 1); else if (k === "escape") pickSize(false); }
@@ -3889,7 +4212,7 @@ const Ring = (() => {
   }
 
   $("lab-deck").innerHTML = [...Engine.SUITS].flatMap(s => [...Engine.RANKS].map(r => `<button class="${s}" data-card="${r}${s}" aria-label="${SUIT_KO[s]} ${r}">${r === "T" ? "10" : r}<svg><use href="#suit-${s}"/></svg></button>`)).join("");
-  $("lab-spot").innerHTML = [["rfi", "첫 오픈"], ["vsOpen", "vs 오픈"]].map(([m, name]) => `<optgroup label="${name}">${Ranges.spots.filter(s => s.mode === m).map(s => `<option value="${s.id}">${spotName(s)}</option>`).join("")}</optgroup>`).join("");
+  $("lab-spot").innerHTML = [["rfi", "첫 오픈"], ["vsOpen", "vs 오픈"], ["vs3bet", "vs 3벳"]].map(([m, name]) => `<optgroup label="${name}">${Ranges.spots.filter(s => s.mode === m).map(s => `<option value="${s.id}">${spotName(s)}</option>`).join("")}</optgroup>`).join("");
   $("lab-spot").value = "BTN_RFI";
   $("lab-foe").innerHTML = [...new Set(Ranges.opponents.map(o => o.group))].map(g => `<optgroup label="${g}">${Ranges.opponents.filter(o => o.group === g).map(o => `<option value="${o.id}">${o.label}</option>`).join("")}</optgroup>`).join("");
   $("lab-foe").addEventListener("change", refreshEquity);
@@ -4181,7 +4504,7 @@ const Ring = (() => {
       b.classList.toggle("mine", b.dataset.hand === chart.mine);
       b.tabIndex = b.dataset.hand === (hand || "AA") ? 0 : -1;
     }
-    if (!hand) { $("chart-info").innerHTML = `<h2>${spotName(Ranges.byId[chart.spot])}</h2><p class="sub">칸을 누르면 그 핸드의 정확한 빈도와 이유가 나온다.</p>`; return; }
+    if (!hand) { $("chart-info").innerHTML = `<h2>${spotName(Ranges.byId[chart.spot])}</h2><p class="sub">칸을 누르면 그 핸드의 정확한 빈도와 이유가 나온다.${Ranges.byId[chart.spot].open ? " 위의 비율은 오픈한 핸드를 100%로 본 값이다." : ""}</p>`; return; }
     const spot = Ranges.byId[chart.spot], f = spot.table[hand], top = Engine.ACTIONS.reduce((a, b) => f[b] > f[a] ? b : a);
     $("chart-info").innerHTML = `<h2>${hand}<span>${hand === chart.mine ? `${chart.back.label}에서 본 핸드, ` : ""}${Engine.comboCount(hand)}콤보</span></h2>
       ${freqBars(spot, f)}<p class="why">${Coach.comment(Engine.createScenario(spot, hand), top, Engine.grade(f, top))}</p>`;
@@ -4216,8 +4539,9 @@ const Ring = (() => {
     if (state.tab === "drill") return;
     state.review = null; state.tab = "drill"; setView(); next();
   });
-  $("tab-notes").addEventListener("click", () => { state.review = null; state.tab = "notes"; setView(); });
+  $("tab-notes").addEventListener("click", () => { Object.assign(backup, { pending: null, text: "", bad: false }); state.review = null; state.tab = "notes"; setView(); });
   $("notes").addEventListener("toggle", e => { if (e.target.matches(".stats")) state.statsOpen = e.target.open; }, true);
+  $("notes").addEventListener("change", e => { if (e.target.id === "backup-file" && e.target.files[0]) readBackup(e.target.files[0]); });
   $("review-exit").addEventListener("click", exitReview);
   for (const b of document.querySelectorAll("[data-exit-review]")) b.addEventListener("click", exitReview);
   for (const b of document.querySelectorAll(".rng-btn")) b.addEventListener("click", () => { setPref({ rng: !prefs.rng }); renderRng(); });
@@ -4230,7 +4554,11 @@ const Ring = (() => {
       if (b.dataset.sure) { PostNotes.clearLeaks(); return renderNotes(); }
       b.dataset.sure = 1; b.textContent = "한 번 더 누르면 모두 삭제된다"; return;
     }
-    if (b.id === "go-drill") $("tab-drill").click();
+    if (b.id === "backup-out") exportBackup();
+    else if (b.id === "backup-in") $("backup-file").click();
+    else if (b.id === "backup-no") sayBackup("");
+    else if (b.id === "backup-yes") restoreBackup();
+    else if (b.id === "go-drill") $("tab-drill").click();
     else if (b.id === "review-all") startReview(shownNotes());
     else if (b.dataset.key) startReview(allNotes().filter(n => n.key === b.dataset.key));
     else if (b.dataset.noteView) { state.noteView = b.dataset.noteView; renderNotes(); }
@@ -4256,7 +4584,7 @@ const Ring = (() => {
     else if ((k === " " || k === "enter") && state.answered) { e.preventDefault(); goNext(); }
   });
 
-  $("spot-filter").innerHTML = `<option value="all">모든 상황</option><option value="rfi">첫 오픈 전체</option><option value="vsOpen">vs 오픈 전체</option>` +
+  $("spot-filter").innerHTML = `<option value="all">모든 상황</option><option value="rfi">첫 오픈 전체</option><option value="vsOpen">vs 오픈 전체</option><option value="vs3bet">vs 3벳 전체</option>` +
     Ranges.spots.map(s => `<option value="${s.id}">${spotName(s)}</option>`).join("");
   $("spot-filter").value = Store.filter;
   if (!$("spot-filter").value) { Store.filter = "all"; $("spot-filter").value = "all"; }
