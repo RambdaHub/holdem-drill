@@ -547,6 +547,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-height:690px){.slots{padding:0 0 6px}.slots button{max-height:64px}.deck button{height:40px}}
 </style>
 <main id="lab" hidden>
+  <div class="rep-top" id="lab-top" hidden><button id="lab-close" aria-label="닫고 게임으로 돌아가기">×</button><div><h2 id="lab-title">핸드 분석</h2><p>닫으면 게임으로 돌아간다</p></div></div>
   <button id="lab-return" hidden>← 세션 분석으로 돌아가기</button>
   <div class="note-tabs three" id="lab-tabs" role="group" aria-label="분석기 보기"><button data-lab-tab="hand">핸드 분석</button><button data-lab-tab="range">레인지 vs 레인지</button><button data-lab-tab="text">텍스트 불러오기</button></div>
   <div class="slots" id="lab-slots"></div>
@@ -663,6 +664,9 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 <main id="notes" hidden></main>
 <style>
+/* 봇 대전에서 연 분석기: 같은 #lab을 게임 화면 위에 띄운다 */
+#lab.over{position:fixed;inset:0;z-index:15;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 16px 0;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg)}
+#lab-top{margin:0 -16px 8px}
 #lab-return{flex:none;min-height:44px;margin:0 0 8px;border-radius:10px;background:var(--felt);font-size:15px;font-weight:600}
 #mode-menu>.plain{min-height:46px;text-align:center;font-size:15px;font-weight:600}
 #report{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding-top:env(safe-area-inset-top)}
@@ -3665,7 +3669,37 @@ const Backup = (() => {
     $("home-notes").textContent = `${allNotes().length}개 저장됨`;
   }
 
+  /* 봇 대전 위에 띄운 분석기. 탭은 "봇"에 그대로 두고, 닫으면 보던 화면이 다시 그리지 않은 채로 드러난다. */
+  let labOver = false;
+  function frameLab(over) {
+    labOver = over;
+    const el = $("lab");
+    el.classList.toggle("over", over);
+    $("lab-top").hidden = !over;
+    $("battle").inert = document.querySelector("header").inert = over;
+    if (over) { el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "lab-title"); }
+    else for (const name of ["role", "aria-modal", "aria-labelledby"]) el.removeAttribute(name);
+  }
+  /** 분석기 열기. over = true면 봇 대전 위에 창으로, 아니면 분석 탭으로 */
+  function showLab(over) {
+    if (!over) { state.tab = "lab"; return setView(); }
+    clearTimeout(bt.timer); // 보는 동안 봇은 멈춘다
+    frameLab(true);
+    $("lab-return").hidden = true;
+    $("lab").hidden = false;
+    renderLab();
+    $("lab-body").scrollTop = 0;
+    $("lab-close").focus({ preventScroll: true });
+  }
+  function closeLab() {
+    if (!labOver) return;
+    frameLab(false);
+    $("lab").hidden = true;
+    bt.turnAt = performance.now(); // 닫는 손가락이 아래 버튼까지 누르지 않게 한다
+    schedule();
+  }
   function setView() {
+    if (labOver) frameLab(false);
     // 복습 중에는 탭이 "오답"인 채로 스트리트에 맞는 드릴 화면을 보여준다
     const screen = state.review ? state.review.at : { drill: "play" }[state.tab] || state.tab;
     const notes = screen === "notes", battle = screen === "battle", inLab = screen === "lab", home = screen === "home", review = !!state.review;
@@ -3761,7 +3795,7 @@ const Backup = (() => {
   function schedule() {
     clearTimeout(bt.timer);
     const g = bt.g;
-    if (state.tab !== "battle" || !g || g.over || g.toAct === HERO || !$("report").hidden) return;
+    if (state.tab !== "battle" || !g || g.over || g.toAct === HERO || !$("report").hidden || labOver) return;
     const gone = g.players[HERO].folded;
     bt.timer = setTimeout(() => { stepBots(); renderBattle(); schedule(); }, gone ? PACE.away : g.toAct === null ? PACE.street : PACE.bot);
   }
@@ -3952,7 +3986,7 @@ const Backup = (() => {
     else if (mode === "ring" && !Ring.canDeal()) endRingSession(by);
     else return;
     clearTimeout(rep.timer); // 마지막 카드를 볼 시간을 준 뒤 결과를 연다
-    rep.timer = setTimeout(() => { if (state.tab === "battle" && bt.mode === mode && bt.g === g && $("report").hidden) openReport("result", mode); }, 1800);
+    rep.timer = setTimeout(() => { if (state.tab === "battle" && bt.mode === mode && bt.g === g && $("report").hidden && !labOver) openReport("result", mode); }, 1800);
   }
   function endSng(over, stacks, by) {
     const s = Sessions.cur("sng"), outs = Array.isArray(s?.outs) ? s.outs : [];
@@ -4318,7 +4352,7 @@ const Backup = (() => {
     return near === 100 ? "any" : "top" + near;
   }
   /** 봇 대전의 한 장면을 분석 탭에 채우고 연다. 금액은 bb, foe = 벳한 봇의 성향(없으면 null) */
-  function battleToLab({ hole, board, pot, bet, stack, foes, foe, range, mine }) {
+  function battleToLab({ hole, board, pot, bet, stack, foes, foe, range, mine }, over = false) {
     Object.assign(lab, { hand: [...hole], board: [...board], open: false, tab: "hand", imported: "" });
     $("lab-pot").value = pot;
     $("lab-bet").value = bet;
@@ -4329,8 +4363,7 @@ const Backup = (() => {
     lab.foes = foes;
     $("lab-foe").value = range;
     linkRange(board, range, mine);
-    state.tab = "lab";
-    setView();
+    showLab(over);
     runEquity();
   }
   /** 장면 t(analysisTarget 형식) → battleToLab에 넘길 값. 분석 탭의 팟은 상대가 벳하기 전 금액이다. */
@@ -4346,11 +4379,10 @@ const Backup = (() => {
     const g = bt.g;
     if (!g || (!g.over && g.toAct !== HERO)) return;
     const t = entry ? entryTarget(g, entry) : analysisTarget(g);
-    if (t.board.length >= 3) return battleToLab(sceneOf(g, t));
+    if (t.board.length >= 3) return battleToLab(sceneOf(g, t), true);
     Object.assign(lab, { hand: [...g.players[HERO].hole], board: [], open: true, tab: "hand", imported: "" });
     if (t.spot) $("lab-spot").value = t.spot.id;
-    state.tab = "lab";
-    setView();
+    showLab(true);
   }
 
   /* 포스트플랍에서 콜한 결정 중 에퀴티가 크게 모자랐던 것. 벳으로 좁히지 않은 포지션별 프리플랍 레인지로 재므로
@@ -4436,11 +4468,13 @@ const Backup = (() => {
   if (["sng", "ring"].includes(prefs.botMode)) setMode(prefs.botMode);
   $("bt-badges").addEventListener("click", () => { Store.setBattle({ badges: !Store.battle.badges }); renderBattle(); });
   $("bt-hint").addEventListener("click", () => { Store.setBattle({ hint: !Store.battle.hint }); renderBattle(); });
+  $("lab-close").addEventListener("click", closeLab);
   $("tab-battle").addEventListener("click", () => { if (state.tab === "battle") return; state.review = null; state.tab = "battle"; setView(); });
   addEventListener("keydown", e => {
     if (state.tab !== "battle" || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     // 최근 핸드를 보는 동안에는 게임 단축키를 막는다
     if (!$("report").hidden) return;
+    if (labOver) { if (e.key === "Escape") closeLab(); return; }
     if (!$("history").hidden) { if (e.key === "Escape") closeHistory(); return; }
     const k = e.key.toLowerCase(), type = { f: "fold", c: "call" }[k];
     // 사이즈를 고르는 중에는 1~5와 Esc만 받는다
@@ -4976,7 +5010,7 @@ const Backup = (() => {
   const chart = { spot: "BTN_RFI", hand: null, mine: null, back: null };
   function openChart(spot, hand, back) {
     // 복습 중에 열었다면 복습 상태를 맡아 두었다가 돌아갈 때 되살린다
-    Object.assign(chart, { spot, hand, mine: hand, back: back && { ...back, tab: state.tab, review: state.review, scroll: $(back.el).scrollTop } });
+    Object.assign(chart, { spot, hand, mine: hand, back: back && { ...back, over: labOver, tab: state.tab, review: state.review, scroll: $(back.el).scrollTop } });
     state.review = null;
     state.tab = "chart";
     setView();
@@ -4988,6 +5022,7 @@ const Backup = (() => {
     state.review = b.review;
     state.tab = b.tab;
     setView();
+    if (b.over) showLab(true);
     $(b.el).scrollTop = b.scroll;
   }
 
