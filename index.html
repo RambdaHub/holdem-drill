@@ -156,44 +156,51 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .me-row button{flex:none;min-height:44px;max-width:150px;padding:0 14px;border-radius:12px;background:var(--panel);font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .me-row [type=submit]{background:var(--ink);color:#1b1320}
 .me-row input{flex:1;min-width:0;height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);color:var(--ink);font-family:inherit;font-weight:600;font-size:17px}
-#home h2{font-size:16px;font-weight:600;color:var(--dim);margin:16px 0 8px}
-.mode{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;padding:14px 16px;border-radius:16px;margin-bottom:8px;min-height:80px;background:var(--panel)}
-.mode strong{font-size:19px;line-height:1.25}
-.mode small{grid-column:1;font-size:14px;line-height:1.4;color:var(--dim);word-break:keep-all}
-.mode .tag{grid-column:2;grid-row:1/3;padding:5px 12px;border-radius:12px;font-size:15px;font-weight:700;white-space:nowrap;background:#30263a;color:var(--dim)}
-#go-preflop{grid-template-columns:auto minmax(0,1fr) auto;background:radial-gradient(ellipse at 20% 20%,#5c3569,var(--felt) 75%);min-height:116px;box-shadow:inset 0 0 0 2px #6a4877}
-#go-preflop strong{font-size:24px;grid-column:2;align-self:end}
-#go-preflop small{grid-column:2;align-self:start;color:#dccbe4}
-#go-preflop .tag{grid-column:3;background:var(--ink);color:#1b1320;font-variant-numeric:tabular-nums}
-#go-flop .tag,#go-turn .tag{background:var(--ink);color:#1b1320;font-variant-numeric:tabular-nums}
-#home-cards{grid-row:1/3;display:flex}
-#home-cards .card{width:50px;height:70px;border-radius:7px;box-shadow:0 3px 0 #1d1223;rotate:-7deg}
-#home-cards .card+.card{margin-left:-20px;rotate:7deg}
-.mode:disabled{background:none;box-shadow:inset 0 0 0 2px var(--line);cursor:default}
-.mode:disabled strong{color:var(--dim)}
-.tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.tools button{grid-column:span 2}.tools #go-battle,.tools #go-sng{grid-column:span 3}
-.tools strong em{float:right;font-style:normal;font-size:14px;font-weight:600;color:var(--mix);font-variant-numeric:tabular-nums}
-.tools button{min-height:72px;padding:11px 12px;border-radius:16px;background:var(--panel);text-align:left;display:flex;flex-direction:column;justify-content:space-between}
+#home h2{font-size:16px;font-weight:600;line-height:1.35;color:var(--ink);margin:18px 0 8px}
+#home h2 span{margin-left:4px;font-size:14px;font-weight:500;color:var(--dim)}
+.mode{width:100%;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:1px 12px;align-items:center;text-align:left;padding:10px 14px 10px 12px;border-radius:16px;margin-bottom:8px;min-height:74px;background:var(--panel)}
+.mode strong{grid-column:2;align-self:end;font-size:19px;line-height:1.25}
+.mode small{grid-column:2;align-self:start;font-size:14px;line-height:1.35;color:var(--dim);word-break:keep-all}
+.mode .tag{grid-column:3;grid-row:1/3;min-width:52px;text-align:center;font-size:20px;line-height:1.15;font-weight:700;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
+.mode .tag i{display:block;font-style:normal;font-size:13px;font-weight:500;color:var(--dim)}
+.mode .tag.new{padding:6px 10px;border-radius:12px;background:var(--ink);color:#1b1320;font-size:15px}
+#go-preflop{background:radial-gradient(ellipse at 20% 20%,#5c3569,var(--felt) 75%);box-shadow:inset 0 0 0 2px #6a4877}
+#go-preflop small,#go-preflop .tag i{color:#dccbe4}
+.fan{grid-row:1/3;display:flex;justify-content:center}
+.fan .mc{width:27px;height:38px;padding:3px 0 0 3px;border-radius:5px;place-content:start;font-size:14px;line-height:15px;box-shadow:0 2px 0 #1d1223;rotate:var(--r)}
+.fan .mc+.mc{margin-left:var(--lap)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tools.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tools strong em{float:right;font-style:normal;font-size:14px;line-height:21px;font-weight:600;color:var(--mix);font-variant-numeric:tabular-nums}
+.tools button{min-height:70px;padding:11px 12px;border-radius:16px;background:var(--panel);text-align:left;display:flex;flex-direction:column;justify-content:space-between}
 .tools strong{font-size:17px;line-height:1.25}
 .tools span{word-break:keep-all;font-size:14px;line-height:1.35;color:var(--dim);font-variant-numeric:tabular-nums}
-.mode:not(:disabled):active,.tools button:active{transform:translateY(2px)}
-@media(max-height:640px){.brand{font-size:24px}.me-row{margin-top:0}#home h2{margin:10px 0 6px}.mode{min-height:66px;padding:9px 14px}#go-preflop{min-height:96px}.tools button{min-height:56px;padding:7px 12px}.tools span{line-height:1.2}}
+#go-log{width:100%;min-height:46px;margin-top:8px;padding:0 14px;border-radius:14px;background:var(--felt);display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600}
+#go-log em{font-style:normal;color:var(--mix);font-variant-numeric:tabular-nums}#go-log em::after{content:"→";margin-left:8px;color:var(--ink)}
+.mode:active,.tools button:active,#go-log:active{transform:translateY(2px)}
+@media(max-width:340px){.mode{grid-template-columns:42px minmax(0,1fr) auto;gap:1px 9px;padding-left:9px;padding-right:9px}.mode small{font-size:13px;letter-spacing:-.02em}.mode .tag{min-width:44px}.fan .mc{width:22px;height:32px;padding:2px 0 0 2px;font-size:12px;line-height:13px}.fan .mc+.mc{margin-left:calc(var(--lap) + 2px)}.tools button{padding-left:9px;padding-right:9px}.tools strong{font-size:16px;letter-spacing:-.04em}.tools strong em{font-size:12px;letter-spacing:-.04em}.tools span{font-size:13px;letter-spacing:-.05em}}
+@media(max-width:380px){.tools strong em{font-size:13px;letter-spacing:-.03em}.mode{column-gap:10px}.mode small{letter-spacing:-.02em}}
+@media(max-width:360px){#home .wide{display:none}.tools strong em{font-size:12px}}
+@media(max-height:700px){.brand{font-size:24px}.me-row{margin-top:0}#home{padding-bottom:max(8px,env(safe-area-inset-bottom))}#home h2{margin:8px 0 4px;font-size:15px}.mode{min-height:58px;padding-top:6px;padding-bottom:6px;margin-bottom:6px}.mode strong{font-size:17px}.tools button{min-height:54px;padding-top:6px;padding-bottom:6px}.tools span{line-height:1.2}#go-log{min-height:44px;margin-top:6px}}
+@media(max-height:600px){#home{padding-bottom:4px}#home h2{margin:5px 0 3px}.mode{min-height:52px;padding-top:3px;padding-bottom:3px;margin-bottom:5px}.tools{gap:6px}.tools button{min-height:49px;padding-top:5px;padding-bottom:5px}#go-log{margin-top:5px}}
 </style>
 <main id="home">
   <div class="me-row" id="me-row"><p class="brand">NutLab</p><button id="me-btn" type="button"></button></div>
   <form class="me-row" id="me-form" autocomplete="off" hidden><input id="me-name" type="text" maxlength="8" placeholder="이름 (최대 8자)" aria-label="내 이름" enterkeyhint="done" autocapitalize="off" spellcheck="false"><button type="submit">저장</button><button type="button" id="me-cancel">취소</button></form>
-  <h2>드릴</h2>
-  <button class="mode" id="go-preflop"><span id="home-cards" aria-hidden="true"></span><strong>프리플랍</strong><small>RFI · vs 오픈 · vs 3벳</small><span class="tag" id="home-acc">시작</span></button>
-  <button class="mode" id="go-flop"><strong>플랍</strong><small>C-Bet · 드로우 · 보드 텍스처</small><span class="tag" id="home-flop">시작</span></button>
-  <button class="mode" id="go-turn"><strong>턴 · 리버</strong><small>팟 오즈 · 배럴 · 블러프 캐처</small><span class="tag" id="home-tr">시작</span></button>
-  <h2>실전 · 도구</h2>
-  <div class="tools">
+  <h2>드릴 <span>연습</span></h2>
+  <button class="mode" id="go-preflop"><span class="fan" id="home-cards" aria-hidden="true"></span><strong>프리플랍</strong><small>RFI · vs 오픈 · vs 3벳</small><span class="tag" id="home-acc">시작</span></button>
+  <button class="mode" id="go-flop"><span class="fan" aria-hidden="true"></span><strong>플랍</strong><small>C-Bet · 드로우 · 보드<span class="wide"> 텍스처</span></small><span class="tag" id="home-flop">시작</span></button>
+  <button class="mode" id="go-turn"><span class="fan" aria-hidden="true"></span><strong>턴 · 리버</strong><small>팟 오즈 · 배럴 · 블러프 캐처</small><span class="tag" id="home-tr">시작</span></button>
+  <h2>실전 <span>봇 대전</span></h2>
+  <div class="tools two">
     <button id="go-battle"><strong>봇 캐시<em id="home-hands"></em></strong><span>스팟 연습 · 링게임</span></button>
-    <button id="go-sng"><strong>봇 싯앤고<em id="home-sng"></em></strong><span>스택 유지 · 최후의 1인</span></button>
+    <button id="go-sng"><strong>봇 싯앤고<em id="home-sng"></em></strong><span><span class="wide">스택 유지 · </span>최후의 1인</span></button>
+  </div>
+  <button id="go-log"><span>지난 싯앤고 기록 보기</span><em id="home-log"></em></button>
+  <h2>복습 · 도구</h2>
+  <div class="tools">
+    <button id="go-notes"><strong>오답 노트</strong><span id="home-notes"></span></button>
     <button id="go-lab"><strong>분석기</strong><span>에퀴티 · 아웃</span></button>
     <button id="go-chart"><strong>레인지</strong><span>13×13 차트</span></button>
-    <button id="go-notes"><strong>오답 노트</strong><span id="home-notes"></span></button>
   </div>
 </main>
 
@@ -3905,13 +3912,14 @@ const Backup = (() => {
     if (open) { $("me-name").value = cleanName(prefs.myName); $("me-name").focus(); $("me-name").select(); }
   }
   function renderHome() {
-    const { total, ok } = Store.stats;
     $("me-btn").textContent = cleanName(prefs.myName) || "이름 정하기";
     $("me-btn").setAttribute("aria-label", cleanName(prefs.myName) ? `내 이름 ${cleanName(prefs.myName)}, 바꾸기` : "이름 정하기");
     editName(false);
-    $("home-acc").textContent = total ? `정답률 ${Math.round(ok / total * 100)}%` : "시작";
-    $("home-flop").textContent = Flop.stats.total ? `정답률 ${acc(Flop.stats)}` : "시작";
-    $("home-tr").textContent = TurnRiver.stats.total ? `정답률 ${acc(TurnRiver.stats)}` : "시작";
+    for (const [id, x] of [["home-acc", Store.stats], ["home-flop", Flop.stats], ["home-tr", TurnRiver.stats]]) {
+      $(id).innerHTML = x.total ? `<i>정답률</i>${acc(x)}` : "시작";
+      $(id).classList.toggle("new", !x.total);
+    }
+    $("home-log").textContent = `${SngLog.games.length.toLocaleString()}판`;
     $("home-hands").textContent = `${Store.battle.hands.toLocaleString()}핸드`;
     $("home-sng").textContent = Sng.game ? `생존 ${Sng.alive()}/${Sng.size}` : Sng.stats.played ? `우승 ${Sng.stats.won}/${Sng.stats.played}` : "";
     $("home-notes").textContent = `${allNotes().length}개 저장됨`;
@@ -4206,7 +4214,7 @@ const Backup = (() => {
   const winText = (g, name = who) => g.result.winners.map(s => `${name(s)} ${bbs(g.result.won[s])} 획득${g.result.showdown ? ` (${g.result.names[s]})` : ""}`).join(", ");
   /* ── 게임 결과, 내 성적표, 세션 분석 ─────────────────────────────
      한 겹의 전체 화면(#report) 안에서 view만 바꾼다. 기록은 Sessions, 채점은 PlayGrade가 맡는다. */
-  const rep = { view: "result", mode: "sng", type: null, tip: null, scope: "game", scroll: {}, timer: 0, fromReport: false, due: null, at: null, back: false, tab: "games", only: false, more: 1 }; // at = 전체 기록에서 연 판(없으면 마지막 판), back = 전체 기록을 닫으면 결과로 돌아간다
+  const rep = { view: "result", mode: "sng", type: null, tip: null, scope: "game", scroll: {}, timer: 0, fromReport: false, due: null, from: "battle", at: null, back: false, tab: "games", only: false, more: 1 }; // from = 결과 창을 연 탭, at = 전체 기록에서 연 판(없으면 마지막 판), back = 전체 기록을 닫으면 결과로 돌아간다
   // due = 끝났지만 아직 결과를 보여주지 못한 싯앤고 핸드
   const MODE_KO = { sng: "싯앤고", ring: "링게임" }, GRADE_KO = { good: ["좋음", "✓"], okay: ["괜찮음", "!"], slip: ["작은 실수", "?"], miss: ["실수", "×"] };
   const STREET_KO4 = { preflop: "플랍 전", flop: "플랍", turn: "턴", river: "리버" }, EMPTY = "데이터가 쌓이면 표시됩니다";
@@ -4610,7 +4618,7 @@ const Backup = (() => {
     clearTimeout(rep.timer); clearTimeout(bt.timer);
     if (mode === "sng" && view !== "log") rep.due = null;
     if (view !== "log" && !Sessions.last(mode)?.end) return;
-    Object.assign(rep, { view, mode, tip: null, type: null, scope: "game", scroll: {}, at: null, back: false, tab: "games", only: false, more: 1 });
+    Object.assign(rep, { view, mode, from: state.tab, tip: null, type: null, scope: "game", scroll: {}, at: null, back: false, tab: "games", only: false, more: 1 });
     $("report").hidden = false;
     renderReport();
     $("report").querySelector(".rep-body").focus({ preventScroll: true });
@@ -4641,7 +4649,7 @@ const Backup = (() => {
     $("report").hidden = true;
     if (showDue()) return; // 방금 끝난 판의 결과를 아직 보여주지 못했다
     // 끝난 싯앤고 화면은 대기 상태로 돌린다. 링게임은 리바이할 수 있게 테이블을 그대로 둔다.
-    if (rep.mode === "sng" && bt.mode === "sng" && bt.over) Object.assign(bt, { g: null, over: null });
+    if (rep.mode === "sng" && bt.mode === "sng" && bt.over && !rep.due) Object.assign(bt, { g: null, over: null });
     if (state.tab === "battle") { renderBattle(); if (bt.g) schedule(); }
   }
   /** 기록된 핸드를 분석기에서 열고, 돌아올 버튼을 남긴다 */
@@ -4656,7 +4664,7 @@ const Backup = (() => {
     setView();
   }
   $("lab-return").textContent = "← 돌아가기";
-  $("lab-return").addEventListener("click", () => { state.tab = "battle"; $("report").hidden = false; setView(); renderReport(); });
+  $("lab-return").addEventListener("click", () => { state.tab = rep.from; $("report").hidden = false; setView(); renderReport(); });
   $("report").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -4673,7 +4681,7 @@ const Backup = (() => {
     else if (d.scope) { rep.scope = d.scope; goReport("score"); }
     else if (d.tip) { rep.tip = rep.tip === d.tip ? null : d.tip; goReport("session"); }
     else if ("notes" in d) { $("report").hidden = true; Object.assign(state, { noteType: rep.type, noteTexture: null, noteTab: "all", noteView: "list", review: null, tab: "notes" }); setView(); $("notes").scrollTop = 0; }
-    else if ("new" in d) { $("report").hidden = true; if (bt.mode !== rep.mode) setMode(rep.mode); rep.mode === "sng" ? openLobby() : resetRing(); }
+    else if ("new" in d) { $("report").hidden = true; if (bt.mode !== rep.mode) setMode(rep.mode); if (state.tab !== "battle") { state.tab = "battle"; setView(); } rep.mode === "sng" ? openLobby() : resetRing(); }
   });
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("report").hidden) $("report").querySelector("[data-close]").click(); });
 
@@ -5927,7 +5935,14 @@ const Backup = (() => {
     $("chart-grid").children[next].focus();
   });
 
-  $("home-cards").innerHTML = [{ r: "A", s: "s" }, { r: "K", s: "h" }].map(cardHTML).join("");
+  // 프리플랍은 내 카드 2장, 플랍은 보드 3장, 턴·리버는 4장
+  [["AsKh", 7, -9], ["QdJc9d", 6, -13], ["QdJc9d4s", 5, -16]].forEach(([cards, turn, lap], k) => {
+    const el = $("home").querySelectorAll(".fan")[k];
+    el.innerHTML = mini(cards);
+    [...el.children].forEach((c, i, all) => c.style.setProperty("--r", `${(i - (all.length - 1) / 2) * turn}deg`));
+    el.style.setProperty("--lap", lap + "px");
+  });
+  $("go-log").addEventListener("click", () => openReport("log", "sng"));
   $("go-battle").addEventListener("click", () => { setMode(prefs.tableMode === "ring" ? "ring" : "cash"); $("tab-battle").click(); });
   $("go-sng").addEventListener("click", () => { setMode("sng"); $("tab-battle").click(); });
   $("tab-home").addEventListener("click", () => { state.review = null; state.tab = "home"; setView(); });
