@@ -393,6 +393,9 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .bt .pot small{position:absolute;left:50%;top:100%;translate:-50% 0} /* 필요 에퀴티가 나타나고 사라져도 팟 글자는 그 자리에 있다 */
 .bt .hand .card{height:clamp(62px,27cqh,124px)}
 .bt .hand.gone{opacity:.35}
+/* 승자의 족보 5장. 크기와 배치가 바뀌지 않게 그림자로만 두른다. */
+#bt-table.made .win-card{box-shadow:0 0 0 2.5px #fbbf24,0 0 10px rgba(251,191,36,.55);z-index:1}
+#bt-table.made .card:not(.win-card){filter:brightness(.72)}
 .board{position:absolute;left:50%;top:34%;translate:-50% -50%;display:flex;gap:1cqw}
 .board .card,.slot{width:min(9.6cqw,14cqh);height:auto;aspect-ratio:5/7}
 .board .card{border-radius:6px;box-shadow:0 3px 0 #1d1223}
@@ -1219,6 +1222,22 @@ const Engine = (() => {
     return 0;
   }
 
+  /** 홀카드 2장과 보드에서 실제 족보를 이루는 최강 5장. 점수가 같은 조합이 여럿이면 보드 카드를 더 많이 쓰는 쪽을 고른다. */
+  function bestFive(hole, board) {
+    const all = [...board, ...hole], target = rankCards(all);
+    let best = null, used = 3;
+    const pick = (from, list) => {
+      if (list.length === 5) {
+        const n = list.filter(c => hole.includes(c)).length;
+        if (n < used && compareScores(rankCards(list), target) === 0) { best = list; used = n; }
+        return;
+      }
+      for (let i = from; i <= all.length - (5 - list.length); i++) pick(i + 1, [...list, all[i]]);
+    };
+    pick(0, []);
+    return best;
+  }
+
   /** 보드 3~5장 → { type: "Dry"|"Wet", wet, flushDraw, flushPossible, paired, connected, label } */
   function boardTexture(board) {
     const vs = uniq(board.map(c => val(c.r))), low = vs.includes(14) ? [...vs, 1] : vs;
@@ -1447,7 +1466,7 @@ const Engine = (() => {
 
   return {
     RANKS, SUITS, POSITIONS, ACTIONS, ALL_HANDS, PERCENTILE, HAND_NAMES, idx, createDeck, shuffle, normalizeHand, comboCount, dealClass, parseRange, grade, createScenario,
-    evaluateHand, compareScores, boardTexture, handStrength, hitByRiver, rangeCombos, filterCombos, simulateEquity, createRangeMatch
+    evaluateHand, bestFive, compareScores, boardTexture, handStrength, hitByRiver, rangeCombos, filterCombos, simulateEquity, createRangeMatch
   };
 })();
 </script>
@@ -4538,6 +4557,7 @@ const Backup = (() => {
   }
   /** 싯앤고를 시작하기 전 화면 */
   function renderLobby() {
+    $("bt-table").classList.remove("made");
     if (bt.mode === "ring") return renderBroke();
     const { played, won } = Sng.stats, tier = Sng.TIERS[sngTier()];
     $("bt-hintbox").hidden = true;
@@ -4578,20 +4598,26 @@ const Backup = (() => {
     }
     if (gathered || chipView.pot > old.pot) pile.classList.add("grow");
   }
+  /** 쇼다운에서 이긴 사람(스플릿이면 모두)의 족보 5장. 폴드로 끝났으면 null */
+  function madeCards(g) {
+    if (!g.over || !g.result.showdown) return null;
+    return new Set(g.result.winners.flatMap(seat => Engine.bestFive(g.players[seat].hole, g.board)).map(c => c.r + c.s));
+  }
   function renderBattle() {
     const g = bt.g, showBadge = Store.battle.badges;
     renderBattleBar();
     if (!g) return renderLobby();
     const spots = chipView.g === g ? chipSpots() : [];
-    const res = g.result;
+    const res = g.result, made = madeCards(g), show = c => !made ? cardHTML(c) : made.has(c.r + c.s) ? cardHTML(c).replace('class="card', 'class="win-card card').replace('" role="img" aria-label="', '" role="img" aria-label="승자 족보, ') : cardHTML(c);
+    $("bt-table").classList.toggle("made", !!made);
     let html = `<div class="felt"></div>${battleNumbers(g).replace('<div class="pot">', x => x + pileHTML(inBB(Game.pot(g))))}<div class="board">${Array.from({ length: 5 }, (_, i) =>
-      g.board[i] ? cardHTML(g.board[i]).replace('class="card', `class="${i >= bt.boardSeen ? "new " : ""}card`) : `<div class="slot"></div>`).join("")}</div>`;
+      g.board[i] ? show(g.board[i]).replace('class="', `class="${i >= bt.boardSeen ? "new " : ""}`) : `<div class="slot"></div>`).join("")}</div>`;
     g.players.forEach((p, i) => {
       if (i !== HERO && !bt.names[i]) return; // 싯앤고 3~5인의 빈 자리
       const me = i === HERO, won = res?.winners.includes(i);
       const cls = [me ? "hero" : p.gone || (g.over && !p.stack) ? "out lost" : p.folded ? "out" : won ? "won" : p.last === "raise" || p.last === "bet" ? "open" : "", !g.over && g.toAct === i ? "turn" : ""].join(" ");
       const line = p.gone || (g.over && !p.stack) ? (bt.mode === "ring" ? "0" : "탈락") : p.allin && !g.over && !p.folded ? "올인" : stackText(p.stack); // 폴드해도 남은 스택은 계속 보여 준다
-      const cards = !me && res?.showdown && !p.folded ? `<div class="mini ${["", "", "outl", "side", "outr", ""][i]}">${p.hole.map(cardHTML).join("")}</div>` : "";
+      const cards = !me && res?.showdown && !p.folded ? `<div class="mini ${["", "", "outl", "side", "outr", ""][i]}">${p.hole.map(show).join("")}</div>` : "";
       // 이름이 있으면 이름표가 길어지므로 딜러 버튼은 이름표 왼쪽 끝에 붙인다. 내 베팅은 늘 카드 위 중앙에 놓는다
       const named = me && !!myName();
       const bet = !g.over && (p.bet || p.last === "check") ? `<div class="bet ${p.last === "raise" || p.last === "bet" ? "big" : ""}" data-seat="${i}" style="${at(BT_BETS[i])};--y:${BT_BETS[i][1]}%">${p.bet ? `${chipsHTML(betChips(inBB(p.bet)))}${inBB(p.bet)}` : "체크"}</div>` : "";
@@ -4600,7 +4626,7 @@ const Backup = (() => {
       html += named ? bet : bet + dealer;
     });
     const hero = g.players[HERO];
-    $("bt-table").innerHTML = html + `<div class="hand ${bt.fresh ? "deal" : ""} ${hero.folded ? "gone" : ""}">${hero.hole.map(cardHTML).join("")}</div>`;
+    $("bt-table").innerHTML = html + `<div class="hand ${bt.fresh ? "deal" : ""} ${hero.folded ? "gone" : ""}">${hero.hole.map(show).join("")}</div>`;
     // 핸드가 끝나면 공개된 카드를 가리지 않게, 기록은 아래 리뷰의 접기 영역으로 옮긴다
     if (bt.mode === "ring" && !g.over) {
       $("bt-table").insertAdjacentHTML("beforeend", `<button class="street" data-flow aria-expanded="${bt.logOpen}" aria-label="${streetNow(g)}, 액션 기록 ${bt.logOpen ? "접기" : "펼치기"}"><span>${streetNow(g)}<small>기록 ${bt.logOpen ? "▴" : "▾"}</small></span></button>${bt.logOpen ? `<div class="hands-log" tabindex="0" aria-label="액션 기록">${flowHTML(g)}</div>` : ""}`);
