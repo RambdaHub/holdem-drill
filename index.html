@@ -75,7 +75,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #flop-panel .ask{margin-bottom:12px}
 .go-row{position:sticky;bottom:0;margin-top:auto;display:flex;gap:8px;background:var(--bg);padding-top:6px}
 .go-row .next{margin:0;flex:1}
-.go-row [data-to-lab],.go-row [data-chart],.go-row [data-cast],.go-row [data-log],.go-row [data-result],.go-row [data-to-lab],.go-row [data-chart],.go-row [data-shuffle],.go-row [data-to-lab],.go-row [data-chart],.go-row [data-ring-reset],.go-row [data-to-lab],.go-row [data-chart],.go-row [data-rebuy]:not(.next){flex:none;padding:0 14px;border-radius:16px;background:var(--felt);font-size:15px;font-weight:600;line-height:1.25}
+.go-row [data-to-lab],.go-row [data-chart],.go-row [data-cast],.go-row [data-log],.go-row [data-result]:not(.next),.go-row [data-to-lab],.go-row [data-chart],.go-row [data-shuffle],.go-row [data-to-lab],.go-row [data-chart],.go-row [data-ring-reset],.go-row [data-to-lab],.go-row [data-chart],.go-row [data-rebuy]:not(.next){flex:none;padding:0 14px;border-radius:16px;background:var(--felt);font-size:15px;font-weight:600;line-height:1.25}
 #flop-panel .acts button{font-size:18px}
 .marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 .marks span{padding:6px 4px;border-radius:10px;background:var(--panel);text-align:center;font-size:14px;line-height:1.3;color:var(--dim)}
@@ -3956,7 +3956,6 @@ const Backup = (() => {
     $("lab").hidden = true;
     bt.turnAt = performance.now(); // 닫는 손가락이 아래 버튼까지 누르지 않게 한다
     schedule();
-    showDue();
   }
   function setView() {
     if (labOver) frameLab(false);
@@ -3980,7 +3979,6 @@ const Backup = (() => {
     if (inLab) renderLab();
     if (screen === "chart") renderChart();
     battle ? openBattle() : clearTimeout(bt.timer);
-    if (battle) showDue();
     if (notes) renderNotes();
     renderRng();
     renderStats();
@@ -4010,7 +4008,6 @@ const Backup = (() => {
   const sngTier = () => Object.hasOwn(Sng.TIERS, prefs.sngLevel) ? prefs.sngLevel : "expert";
   /** 난이도를 고르는 싯앤고 시작 화면. 하던 판은 새로 시작하기 전까지 남아 있어 이어 할 수 있다. */
   function openLobby() {
-    if (showDue()) return; // 결과를 아직 못 봤으면 결과부터
     clearTimeout(bt.timer); Object.assign(bt, { g: null, over: null, picking: false, turnAt: performance.now() });
     renderBattle();
   }
@@ -4411,15 +4408,10 @@ const Backup = (() => {
     if (mode === "sng" && bt.over) endSng(bt.over, g.players.map(p => p.stack), by);
     else if (mode === "ring" && !Ring.canDeal()) endRingSession(by);
     else return;
-    clearTimeout(rep.timer); // 마지막 카드를 볼 시간을 준 뒤 결과를 연다
-    if (mode === "sng") { rep.due = g; rep.timer = setTimeout(showDue, 800); return; }
-    rep.timer = setTimeout(() => { if (state.tab === "battle" && bt.mode === mode && bt.g === g && $("report").hidden && !labOver && !history.sng) openReport("result", mode); }, 1800);
-  }
-  /** 끝난 싯앤고의 결과를 연다. 분석 창이나 핸드 기록, 다른 탭을 보는 중이면 미뤄 두고, 돌아올 때 다시 불린다. 열었으면 true */
-  function showDue() {
-    if (!rep.due || bt.mode !== "sng" || bt.g !== rep.due || state.tab !== "battle" || labOver || !$("history").hidden || !$("report").hidden) return false;
-    openReport("result", "sng");
-    return true;
+    clearTimeout(rep.timer);
+    // 싯앤고는 저절로 넘어가지 않는다. 마지막 핸드 결과의 "게임 결과 보기"를 눌러야 열린다(rep.due = 아직 결과를 안 연 핸드).
+    if (mode === "sng") { rep.due = g; return; }
+    rep.timer = setTimeout(() => { if (state.tab === "battle" && bt.mode === mode && bt.g === g && $("report").hidden && !labOver && !history.sng) openReport("result", mode); }, 1800); // 링게임은 마지막 카드를 볼 시간을 준 뒤 연다
   }
   function endSng(over, stacks, by) {
     const s = Sessions.cur("sng"), outs = Array.isArray(s?.outs) ? s.outs : [];
@@ -4651,9 +4643,8 @@ const Backup = (() => {
   function goReport(view) { keepScroll(); if (view !== rep.view && PARENT[view] === rep.view) { rep.scroll[view] = 0; if (view === "hands") rep.only = false; } rep.view = view; renderReport(); }
   function closeReport() {
     $("report").hidden = true;
-    if (showDue()) return; // 방금 끝난 판의 결과를 아직 보여주지 못했다
     // 끝난 싯앤고 화면은 대기 상태로 돌린다. 링게임은 리바이할 수 있게 테이블을 그대로 둔다.
-    if (rep.mode === "sng" && bt.mode === "sng" && bt.over && !rep.due) Object.assign(bt, { g: null, over: null });
+    if (rep.mode === "sng" && bt.mode === "sng" && bt.over && rep.due !== bt.g) Object.assign(bt, { g: null, over: null });
     if (state.tab === "battle") { renderBattle(); if (bt.g) schedule(); }
   }
   /** 기록된 핸드를 분석기에서 열고, 돌아올 버튼을 남긴다 */
@@ -4743,7 +4734,6 @@ const Backup = (() => {
     $("history").setAttribute("aria-label", "최근 핸드");
     bt.turnAt = performance.now(); // 닫는 손가락이 아래 버튼까지 누르지 않게 한다
     schedule();
-    showDue();
   }
   async function copyHand() {
     const text = RingLog.toText(RingLog.list.find(h => h.at === history.at));
@@ -4783,7 +4773,7 @@ const Backup = (() => {
     $("bt-panel").innerHTML = `<div class="ask"><h2>100bb씩 들고 시작한다</h2><p>칩을 모두 잃으면 탈락이다. 10핸드마다 블라인드가 올라, 금액은 늘 그때의 bb로 표시된다.</p></div>
       <div class="tiers" role="group" aria-label="난이도">${Object.entries(Sng.TIERS).map(([id, t]) => `<button data-tier="${id}" aria-pressed="${t === tier}">${t.ko}<small>${t.size}인</small></button>`).join("")}</div>
       <p class="tier-note" role="status">상대: ${tier.pool.join(", ")}</p>
-      ${Sng.game ? `<button class="resume" data-resume>하던 게임 이어 하기 (생존 ${Sng.alive()}/${Sng.size})</button>` : ""}<div class="go-row">${Sessions.last("sng") ? `<button data-result>지난 게임<br>결과</button>` : ""}${SngLog.games.length ? `<button data-log>지난<br>기록</button>` : ""}<button class="next" data-newgame>새 게임 시작</button></div>`;
+      ${Sng.game ? `<button class="resume" data-resume>하던 게임 이어 하기 (생존 ${Sng.alive()}/${Sng.size})</button>` : ""}<div class="go-row">${Sessions.last("sng") ? `<button data-result>직전<br>결과</button>` : ""}${SngLog.games.length ? `<button data-log>전체<br>기록</button>` : ""}<button class="next" data-newgame>새 게임 시작</button></div>`;
   }
   /* 칩 그림. 금액은 화면에 보이는 bb 기준이고 게임 진행에는 쓰지 않는다. */
   const chipsHTML = n => `<span class="coins" aria-hidden="true">${"<i></i>".repeat(n)}</span>`;
@@ -5031,7 +5021,7 @@ const Backup = (() => {
     sheetFor = g;
     if (rise) sheet.min = false; // 새 핸드의 결과는 늘 펼친 채로 연다
     $("bt-panel").innerHTML = `<div class="sheet-wrap"><div class="sheet${rise ? " rise" : ""}"><div class="grab"><button class="handle" data-sheet></button>${bt.over ? `<div class="final ${bt.over.won ? "plus" : "minus"}">${bt.over.won ? `우승! (${bt.over.of * 100}bb)` : `탈락! (${bt.over.rank}위 / ${bt.over.of}명)`}</div>` : ""}<div class="result"><b class="${net > 0 ? "plus" : net < 0 ? "minus" : ""}">${signed(net)}</b><span><i class="mcs">${mini(g.players[HERO].hole.map(c => c.r + c.s).join(""))}</i>${winners}</span><button class="to-lab" data-lab>${ring ? "분석기에서<br>복기" : `${Game.STREET_KO[analysisTarget(g).street]} 분석`}</button></div></div>
-      <ul class="log" tabindex="0" aria-label="내 액션 기록">${survivedRow(g)}${levelRow()}${rows}${ring ? `<li class="flow-row"><details class="fold"><summary><span><b>${streetNow(g)}</b> 액션 기록</span></summary>${flowHTML(g)}</details></li>` : ""}${graded}${bt.leaks.map(leakRow).join("")}${none}${ring ? `${castRows(g)}<li class="flow-row"><button class="to-history" data-history>최근 핸드 보기 (${RingLog.list.length})</button></li>` : ""}</ul>${bt.over ? `<div class="go-row"><button data-result>결과<br>보기</button><button class="next" data-newgame>새 게임</button></div>` : `<div class="go-row">${bt.mode === "cash" ? `<button data-cast>상대<br>바꾸기</button>` : ""}${!ring ? "" : !Ring.canDeal() ? `<button data-result>결과<br>보기</button>` : broke.length ? `<button data-rebuy>봇 ${broke.length}명<br>리바이</button>` : `<button data-shuffle>테이블<br>섞기</button>`}${ring && !Ring.canDeal() ? `<button class="next" data-rebuy>리바이 (100bb)</button>` : `<button class="next" data-deal>다음 핸드</button>`}</div>`}</div></div>`;
+      <ul class="log" tabindex="0" aria-label="내 액션 기록">${survivedRow(g)}${levelRow()}${rows}${ring ? `<li class="flow-row"><details class="fold"><summary><span><b>${streetNow(g)}</b> 액션 기록</span></summary>${flowHTML(g)}</details></li>` : ""}${graded}${bt.leaks.map(leakRow).join("")}${none}${ring ? `${castRows(g)}<li class="flow-row"><button class="to-history" data-history>최근 핸드 보기 (${RingLog.list.length})</button></li>` : ""}</ul>${bt.over ? `<div class="go-row"><button class="next" data-result>게임 결과 보기</button></div>` : `<div class="go-row">${bt.mode === "cash" ? `<button data-cast>상대<br>바꾸기</button>` : ""}${!ring ? "" : !Ring.canDeal() ? `<button data-result>결과<br>보기</button>` : broke.length ? `<button data-rebuy>봇 ${broke.length}명<br>리바이</button>` : `<button data-shuffle>테이블<br>섞기</button>`}${ring && !Ring.canDeal() ? `<button class="next" data-rebuy>리바이 (100bb)</button>` : `<button class="next" data-deal>다음 핸드</button>`}</div>`}</div></div>`;
     placeSheet(false);
   }
 
@@ -5317,7 +5307,7 @@ const Backup = (() => {
     if (bt.picking && k !== " ") { if (bt.mode === "ring" && k === "enter" && !e.target.closest("button")) heroAct("raise", null, bt.raiseTo); else if (bt.mode === "ring" && /^[1-4]$/.test(k)) $("bt-panel").querySelectorAll("[data-to]")[k - 1].click(); else if (bt.mode !== "ring" && /^[1-5]$/.test(k)) heroAct("raise", k - 1); else if (k === "escape") pickSize(false); }
     else if (k === "r") pickSize(true);
     else if (type) heroAct(type);
-    else if (k === " " && !e.target.closest("button")) { e.preventDefault(); $("bt-panel").querySelector("[data-deal],[data-skip],[data-newgame],.next[data-rebuy]")?.click(); }
+    else if (k === " " && !e.target.closest("button")) { e.preventDefault(); $("bt-panel").querySelector("[data-deal],[data-skip],[data-newgame],.next[data-result],.next[data-rebuy]")?.click(); }
   });
 
   /* ── 분석기 ────────────────────────────────────────────────────
