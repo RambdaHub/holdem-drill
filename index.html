@@ -75,7 +75,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #flop-panel .ask{margin-bottom:12px}
 .go-row{position:sticky;bottom:0;margin-top:auto;display:flex;gap:8px;background:var(--bg);padding-top:6px}
 .go-row .next{margin:0;flex:1}
-.go-row [data-to-lab],.go-row [data-chart],.go-row [data-cast],.go-row [data-result],.go-row [data-to-lab],.go-row [data-chart],.go-row [data-shuffle],.go-row [data-to-lab],.go-row [data-chart],.go-row [data-ring-reset],.go-row [data-to-lab],.go-row [data-chart],.go-row [data-rebuy]:not(.next){flex:none;padding:0 14px;border-radius:16px;background:var(--felt);font-size:15px;font-weight:600;line-height:1.25}
+.go-row [data-to-lab],.go-row [data-chart],.go-row [data-cast],.go-row [data-log],.go-row [data-result],.go-row [data-to-lab],.go-row [data-chart],.go-row [data-shuffle],.go-row [data-to-lab],.go-row [data-chart],.go-row [data-ring-reset],.go-row [data-to-lab],.go-row [data-chart],.go-row [data-rebuy]:not(.next){flex:none;padding:0 14px;border-radius:16px;background:var(--felt);font-size:15px;font-weight:600;line-height:1.25}
 #flop-panel .acts button{font-size:18px}
 .marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 .marks span{padding:6px 4px;border-radius:10px;background:var(--panel);text-align:center;font-size:14px;line-height:1.3;color:var(--dim)}
@@ -499,6 +499,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     <button id="mode-ring"><strong>링게임</strong><span>스택이 이어지는 6-Max 풀핸드</span></button>
     <button id="mode-sng"><strong>싯앤고</strong><span>블라인드가 오르는 최후의 1인</span></button>
     <button id="menu-result" class="plain"></button>
+    <button id="menu-log" class="plain">지난 싯앤고 기록</button>
     <div id="ring-tools">
       <p>링게임 테이블</p>
       <button data-kind="random">랜덤 테이블</button><button data-kind="balanced">균형 테이블</button>
@@ -803,6 +804,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 button.box{font:inherit;color:inherit}.four button.box::after{content:"";position:absolute;right:16px;top:50%;width:9px;height:9px;border:solid var(--ink);border-width:2px 2px 0 0;rotate:45deg;translate:0 -50%}
 .hist.all button{grid-template-columns:34px 47px 38px minmax(0,1fr) auto}.hist.all .no{text-align:left}
 @media(max-width:340px){.hist.all button{grid-template-columns:30px 46px 34px minmax(0,1fr) auto}}
+.hist.plays button{min-height:60px;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;padding:8px 12px}
+.plays .place{display:grid;place-items:center;height:32px;border-radius:10px;background:var(--felt);font-size:14px;font-weight:700;white-space:nowrap}.plays .place.first{background:#fbbf24;color:#1b1320}
+.plays .info b{display:block;font-size:15px;font-variant-numeric:tabular-nums}.plays .info small{display:block;font-size:14px;color:var(--dim);white-space:nowrap}
+.hist .why-line{grid-column:1/-1;font-size:14px;line-height:1.35;color:var(--dim)}.why-line em{font-style:normal;color:var(--ink);margin-right:8px}
+.rep-body .more{text-align:center;min-height:48px}
 .four small{font-size:14px;color:var(--dim)}
 .four .tip{position:absolute;right:0;top:0;width:44px;height:44px;background:none;font-size:14px;color:var(--dim);display:grid;place-items:center}.four .tip i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px #57435f;font-style:normal;font-weight:700;font-size:13px;line-height:20px}
 .link{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:60px;background:var(--felt)}
@@ -3510,11 +3516,75 @@ const Sessions = (() => {
     }
     return { streets, types };
   }
-  return { STREETS, GRADES, begin, add, finish, tally, habits, drill, total, cur: m => data.cur[m], last: m => data.last[m], get past() { return data.past; }, get drills() { return data.drill; } };
+  /** 저장된 판 하나를 검사해 쓸 수 있는 모양으로. 쓸 수 없으면 null */
+  const valid = g => okGame(g) && g.end && okEnd(g.end) ? { ...g, hands: g.hands.filter(okHand) } : null;
+  return { STREETS, GRADES, valid, begin, add, finish, tally, habits, drill, total, cur: m => data.cur[m], last: m => data.last[m], get past() { return data.past; }, get drills() { return data.drill; } };
 })();
 </script>
 
 <script>
+/* ═══ sng-log.js : 끝낸 싯앤고 판의 전체 기록 ═══
+   Sessions는 마지막 한 판만 핸드까지 남기므로, 끝난 판을 여기에 따로 모은다.
+   저장 키 holdem-drill:sng-log:v1 = { games: [오래된 순 { at, hands, good, total, loss, won, rank, of, chips, streets, types, full }] }
+   of, chips, loss는 이 기록이 생기기 전에 끝난 판이면 null일 수 있고, full(핸드까지)은 없을 수 있다. */
+const SngLog = (() => {
+  const KEY = "holdem-drill:sng-log:v1", MAX = 2000, ROOM = 1200000; // 핸드 기록에 쓸 글자 수. 넘으면 오래된 판부터 요약만 남긴다
+  const isObject = x => !!x && typeof x === "object" && !Array.isArray(x), isNum = x => typeof x === "number" && Number.isFinite(x), numOrNull = x => x === null || isNum(x);
+  const ok = x => isObject(x) && [x.at, x.hands, x.good, x.total, x.rank].every(isNum) && [x.of, x.chips, x.loss].every(numOrNull) && typeof x.won === "boolean" && isObject(x.streets) && isObject(x.types);
+  const same = (a, b) => a === b || !!a && !!b && typeof a === "object" && typeof b === "object" && Array.isArray(a) === Array.isArray(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.hasOwn(b, k) && same(a[k], b[k]));
+
+  /* 핸드를 필드 이름 없는 배열로 줄인다. 되돌렸을 때 원본과 다르면 줄이지 않고 그대로 둔다. */
+  const HAND = ["no", "hand", "pos", "board", "net", "chips", "vol", "raised", "chance3", "three"], ACT = ["street", "act", "to", "grade", "type", "loss", "value", "eq", "need"], SNAP = ["board", "pot", "bet", "stack", "foes", "foe", "range", "mine", "ip", "lead"];
+  const WORDS = ["preflop", "flop", "turn", "river", "good", "okay", "slip", "miss", null, true, false]; // 자주 나오는 값은 [번호]로 줄인다. []는 없는 필드
+  const small = v => { const i = WORDS.indexOf(v); return i < 0 ? v : [i]; }, full = v => Array.isArray(v) ? WORDS[v[0]] : v;
+  function squeeze(x, keys) {
+    const out = keys.map(k => Object.hasOwn(x, k) ? small(x[k]) : []);
+    while (out.length && Array.isArray(out.at(-1)) && !out.at(-1).length) out.pop();
+    return out;
+  }
+  const spread = (row, keys) => Object.fromEntries(row.flatMap((v, i) => Array.isArray(v) && !v.length ? [] : [[keys[i], full(v)]]));
+  const packHand = h => { const row = [squeeze(h, HAND), h.acts.map(a => squeeze(a, ACT)), h.snap ? squeeze(h.snap, SNAP) : 0]; return same(openHand(row), h) ? row : h; };
+  const openHand = x => Array.isArray(x) ? { ...spread(x[0], HAND), acts: x[1].map(a => spread(a, ACT)), snap: x[2] ? spread(x[2], SNAP) : null } : x;
+
+  let data = { games: [] };
+  const opened = new Map(); // at → 펼친 판
+  try { const old = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(old?.games)) data.games = old.games.filter(ok); } catch {}
+  function save() {
+    data.games = data.games.sort((a, b) => a.at - b.at).slice(-MAX);
+    let used = 0;
+    for (const g of [...data.games].reverse()) if (g.full) { used += g.size ??= JSON.stringify(g.full).length; if (used > ROOM) drop(g); }
+    for (;;) {
+      try { localStorage.setItem(KEY, JSON.stringify(data)); return; }
+      catch { const g = data.games.find(x => x.full); if (!g) return; drop(g); } // 저장 공간이 모자라면 가장 오래된 판부터 줄인다
+    }
+  }
+  function drop(g) { delete g.full; delete g.size; opened.delete(g.at); }
+  /** Sessions에 남은 기록 중 아직 없는 판을 가져온다. 판을 끝낼 때와 앱을 열 때 부른다. */
+  function sync() {
+    const have = new Map(data.games.map(g => [g.at, g])), past = Sessions.past.filter(p => p.mode === "sng"), last = Sessions.last("sng"), end = past.at(-1);
+    let changed = false;
+    for (const p of past) if (!have.has(p.at)) {
+      // 요약에는 인원이 없다. 우승하지 못했으면 시작 칩을 모두 잃은 것이다.
+      const g = { at: p.at, hands: p.hands, good: p.good, total: p.total, loss: null, won: !!p.won, rank: isNum(p.rank) ? p.rank : 1, of: null, chips: p.won ? null : -Game.STACK, streets: p.streets, types: p.types };
+      data.games.push(g); have.set(p.at, g); changed = true;
+    }
+    const g = end && have.get(end.at);
+    if (g && !g.full && last?.end && last.count === g.hands && last.end.rank === g.rank) {
+      const { hands, ...rest } = last;
+      Object.assign(g, { loss: Sessions.tally(hands).loss, of: last.end.of, chips: last.end.chips, full: { ...rest, hands: hands.map(packHand) } });
+      changed = true;
+    }
+    if (changed) save();
+  }
+  /** 판 하나를 결과 화면이 쓰는 모양(Sessions.last와 같은 값)으로. 핸드 기록이 없으면 null */
+  function game(at) {
+    if (!opened.has(at)) { const g = data.games.find(x => x.at === at); let x = null; try { x = g?.full ? Sessions.valid({ ...g.full, hands: g.full.hands.map(openHand) }) : null; } catch {} opened.set(at, x); }
+    return opened.get(at);
+  }
+  sync();
+  return { sync, game, packHand, openHand, find: at => data.games.find(x => x.at === at), get games() { return data.games; } };
+})();
+
 /* ═══════════════════════════════════════════════════════════════
    backup.js : 저장 기록 전체를 JSON 파일로 내보내고, 검사를 통과한 파일만 되돌린다. 저장 키와 구조는 바꾸지 않는다.
    파일 형식 { app: "NutLab", version: 1, exportedAt, data: { 저장 키: 값 } }. 기록이 없는 키는 파일에 넣지 않는다.
@@ -3531,6 +3601,7 @@ const Backup = (() => {
     "holdem-drill:sng:v1": { stats: { played: N, won: N } },
     "holdem-drill:ring:v1": { hands: N, buyin: N, button: N, kind: S },
     "holdem-drill:sessions:v1": {}, // 판과 핸드는 Sessions가 불러올 때 검사한다
+    "holdem-drill:sng-log:v1": {}, // 판은 SngLog가 불러올 때 하나씩 검사한다
     "holdem-drill:ring-log:v1": {}, // 항목은 RingLog가 불러올 때 하나씩 검사한다
     "holdem-drill:stats-detail:v1": { type: each(count), pos: each(count) },
     "holdem-drill:ui:v1": {}
@@ -4108,6 +4179,7 @@ const Backup = (() => {
     for (const b of $("ring-tools").querySelectorAll("[data-kind]")) b.setAttribute("aria-pressed", b.dataset.kind === (ringNext || Ring.kind));
     const past = bt.mode !== "cash" && Sessions.last(bt.mode);
     $("menu-result").hidden = !past;
+    $("menu-log").hidden = bt.mode !== "sng" || !SngLog.games.length;
     $("menu-result").textContent = bt.mode === "ring" ? "지난 세션 결과" : "지난 게임 결과";
     $("ring-finish").disabled = !Sessions.cur("ring")?.hands.length;
     $("ring-history").textContent = `최근 핸드 (${RingLog.list.length})`;
@@ -4134,7 +4206,8 @@ const Backup = (() => {
   const winText = (g, name = who) => g.result.winners.map(s => `${name(s)} ${bbs(g.result.won[s])} 획득${g.result.showdown ? ` (${g.result.names[s]})` : ""}`).join(", ");
   /* ── 게임 결과, 내 성적표, 세션 분석 ─────────────────────────────
      한 겹의 전체 화면(#report) 안에서 view만 바꾼다. 기록은 Sessions, 채점은 PlayGrade가 맡는다. */
-  const rep = { view: "result", mode: "sng", type: null, tip: null, scope: "game", scroll: {}, timer: 0, fromReport: false, due: null }; // due = 끝났지만 아직 결과를 보여주지 못한 싯앤고 핸드
+  const rep = { view: "result", mode: "sng", type: null, tip: null, scope: "game", scroll: {}, timer: 0, fromReport: false, due: null, at: null, back: false, tab: "games", only: false, more: 1 }; // at = 전체 기록에서 연 판(없으면 마지막 판), back = 전체 기록을 닫으면 결과로 돌아간다
+  // due = 끝났지만 아직 결과를 보여주지 못한 싯앤고 핸드
   const MODE_KO = { sng: "싯앤고", ring: "링게임" }, GRADE_KO = { good: ["좋음", "✓"], okay: ["괜찮음", "!"], slip: ["작은 실수", "?"], miss: ["실수", "×"] };
   const STREET_KO4 = { preflop: "플랍 전", flop: "플랍", turn: "턴", river: "리버" }, EMPTY = "데이터가 쌓이면 표시됩니다";
   const rateOf = (n, all) => all ? Math.round(n / all * 100) : null, pctText = x => x === null ? "-" : Math.round(x) + "%";
@@ -4338,8 +4411,11 @@ const Backup = (() => {
   }
   function endSng(over, stacks, by) {
     const s = Sessions.cur("sng"), outs = Array.isArray(s?.outs) ? s.outs : [];
-    return Sessions.finish("sng", { won: over.won, rank: over.rank, of: over.of, by: by === undefined ? null : bt.names[by], chips: (stacks[HERO] || 0) - Game.STACK,
+    SngLog.sync(); // 요약은 60개까지만 남으므로, 밀려나기 전에 옮겨 둔다
+    const done = Sessions.finish("sng", { won: over.won, rank: over.rank, of: over.of, by: by === undefined ? null : bt.names[by], chips: (stacks[HERO] || 0) - Game.STACK,
       status: stacks.map((chips, seat) => ({ seat, chips, rank: outs.find(x => x.seat === seat)?.rank ?? null })).slice(1) });
+    SngLog.sync();
+    return done;
   }
   function endRingSession(by) {
     const s = Sessions.cur("ring");
@@ -4375,6 +4451,7 @@ const Backup = (() => {
         <div class="box"><span>칩 변동</span><b class="${e.chips > 0 ? "plus" : e.chips < 0 ? "minus" : ""}">${chipBB(e.chips)}</b><small>EV Loss 약 ${t.loss}bb</small></div>
       </div>
       <button class="box link" data-go="score"><span>내 성적표<strong>내 플레이 보기</strong></span></button>
+      ${ring ? "" : `<button class="box link" data-go="log"><span>싯앤고<strong>전체 싯앤고 기록 보기</strong></span></button>`}
       <h3 class="rep-h">함께한 플레이어</h3><div class="box">${peopleHTML(s)}</div>`,
       foot: `<button data-go="session">분석</button><button class="main" data-new>새 게임</button>` };
   }
@@ -4425,8 +4502,13 @@ const Backup = (() => {
   const netBB = x => `<b class="hand-net ${x > 0 ? "plus" : x < 0 ? "minus" : "zero"}">${x > 0 ? "+" : x < 0 ? "-" : ""}${Math.abs(x)}BB</b>`;
   /** 게임 결과의 "진행 핸드"에서 여는 목록. 최신 핸드가 맨 위이고, i는 저장된 순서의 번호라 openReportHand가 그대로 쓴다. */
   function handsView(s) {
-    const rows = s.hands.map((h, i) => `<li><button data-open="${i}" aria-label="${h.no}번 핸드 ${h.hand}, ${h.pos}, ${h.net}bb, 분석기로 열기"><span class="no">#${h.no}</span><span class="mcs">${mini(h.hand)}</span><span class="posn">${h.pos}</span>${h.board ? `<span class="mcs brd">${mini(h.board)}</span>` : `<span class="zero">--</span>`}${netBB(h.net)}</button></li>`).reverse();
-    return { title: "핸드 기록", sub: `${MODE_KO[s.mode]}, 최신 핸드부터`, body: `<p class="note" style="margin-top:0">${s.hands.length < s.count ? `${s.count}핸드 중 기록이 남은 ${s.hands.length}개예요. ` : ""}핸드를 누르면 분석기로 열려요.</p><ul class="hist all">${rows.join("")}</ul>`, foot: "" };
+    const bad = s.hands.filter(h => wrong(h).length).length, rows = s.hands.flatMap((h, i) => !rep.only || wrong(h).length ? [handLine(h, i, null, rep.only)] : []).reverse();
+    return { title: "핸드 기록", sub: `${MODE_KO[s.mode]}, 최신 핸드부터`, body: `${onlySeg("data-only", rep.only ? "miss" : "all", [["all", `전체 ${s.hands.length}`], ["miss", `실수만 ${bad}`]])}<p class="note" style="margin-top:0">${s.hands.length < s.count ? `${s.count}핸드 중 기록이 남은 ${s.hands.length}개예요. ` : ""}${rep.only ? "실수나 작은 실수가 있던 핸드예요. " : ""}핸드를 누르면 분석기로 열려요.</p>${rows.length ? `<ul class="hist all">${rows.join("")}</ul>` : `<p class="note">${rep.only ? "실수한 핸드가 없어요." : EMPTY}</p>`}`, foot: "" };
+  }
+  /** 핸드 한 줄. 실수를 모아 볼 때는 어느 결정이 실수였는지 아래에 붙이고, at(판)이 있으면 그 판의 시각도 붙인다. */
+  function handLine(h, i, at, why = !!at) {
+    const say = why ? wrong(h).map(a => `${STREET_KO4[a.street]} ${ACT_KO[a.act] || ""} ${GRADE_KO[a.grade][0]}`).join(", ") : "";
+    return `<li><button data-open="${i}"${at ? ` data-at="${at}"` : ""} aria-label="${at ? whenText(at) + " " : ""}${h.no}번 핸드 ${h.hand}, ${h.pos}, ${h.net}bb${say ? `, ${say}` : ""}, 분석기로 열기"><span class="no">#${h.no}</span><span class="mcs">${mini(h.hand)}</span><span class="posn">${h.pos}</span>${h.board ? `<span class="mcs brd">${mini(h.board)}</span>` : `<span class="zero">--</span>`}${netBB(h.net)}${why ? `<span class="why-line">${at ? `<em>${whenText(at)}</em>` : ""}${say}</span>` : ""}</button></li>`;
   }
   function handRow(h, i) {
     const x = h.net;
@@ -4464,34 +4546,107 @@ const Backup = (() => {
       foot: `<button class="main" data-close>계속</button>` };
   }
 
-  const VIEWS = { result: resultView, score: scoreView, session: sessionView, type: typeView, hands: handsView }, PARENT = { hands: "result", score: "result", session: "result", type: "score" };
-  function renderReport() {
-    const s = Sessions.last(rep.mode);
-    if (!s?.end) return closeReport();
-    const v = VIEWS[rep.view](s), el = $("report");
-    el.innerHTML = `<div class="rep-top"><button data-close aria-label="닫기">×</button><div><h2 id="rep-title">${v.title}</h2><p>${v.sub}</p></div></div><div class="rep-body" tabindex="-1">${v.body}</div>${v.foot ? `<div class="rep-foot">${v.foot}</div>` : ""}`;
-    el.querySelector(".rep-body").scrollTop = rep.scroll[rep.view] || 0;
+  const BAD = { miss: 2, slip: 1 }, wrong = h => h.acts.filter(a => BAD[a.grade]);
+  const onlySeg = (attr, now, items) => `<div class="seg2" role="group" aria-label="보기">${items.map(([k, name]) => `<button ${attr}="${k}" aria-pressed="${now === k}">${name}</button>`).join("")}</div>`;
+  function whenText(at) {
+    const d = new Date(at), two = x => String(x).padStart(2, "0"), year = d.getFullYear() === new Date().getFullYear() ? "" : d.getFullYear() + "/";
+    return `${year}${d.getMonth() + 1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`;
   }
-  const keepScroll = () => { rep.scroll[rep.view] = $("report").querySelector(".rep-body")?.scrollTop || 0; };
+  const PAGE = 100, moreBtn = left => left > 0 ? `<button class="box link more" data-more>${left}개 더 보기</button>` : "";
+  const signCls = x => x > 0 ? "plus" : x < 0 ? "minus" : "zero";
+  /** 끝낸 싯앤고 전체: 누적 요약 + 판별 목록, 또는 여러 판의 실수 핸드 */
+  function sngHistoryView() {
+    const games = [...SngLog.games].reverse(), n = games.length, avg = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+    const won = games.filter(g => g.won).length, rates = games.filter(g => g.total).map(g => g.good / g.total * 100), known = games.filter(g => g.chips !== null), chips = known.reduce((a, g) => a + g.chips, 0), thin = games.filter(g => !SngLog.game(g.at)).length;
+    const lost = Sng.stats.played - (Sng.game ? 1 : 0) - n, place = avg(games.map(g => g.rank));
+    if (!n) return { title: "지난 싯앤고 기록", sub: "아직 끝낸 판이 없어요", body: `<p class="note" style="margin-top:0">싯앤고를 끝까지 하면 여기에 판마다 기록이 쌓여요.</p>`, foot: "" };
+    let list;
+    if (rep.tab === "miss") {
+      const rows = games.flatMap(g => (SngLog.game(g.at)?.hands || []).map((h, i) => ({ g, h, i })).reverse().filter(x => wrong(x.h).length)), shown = rows.slice(0, rep.more * PAGE);
+      list = `<p class="note" style="margin-top:0">실수나 작은 실수가 있던 핸드 ${rows.length}개, 최신순이에요. 누르면 분석기로 열려요.${thin ? ` 핸드 기록이 없는 ${thin}판은 빠져 있어요.` : ""}</p>${rows.length ? `<ul class="hist all">${shown.map(({ g, h, i }) => handLine(h, i, g.at)).join("")}</ul>${moreBtn(rows.length - shown.length)}` : `<p class="note">아직 실수한 핸드가 없어요.</p>`}`;
+    } else {
+      const shown = games.slice(0, rep.more * PAGE);
+      list = `<ul class="hist plays">${shown.map(g => { const rate = pctText(rateOf(g.good, g.total)), when = whenText(g.at), pos = g.of ? `${g.rank}/${g.of}위` : `${g.rank}위`; return `<li><button data-game="${g.at}" aria-label="${when}, ${pos}, ${g.hands}핸드, 최적 선택 ${rate}${g.chips === null ? "" : `, ${chipBB(g.chips)}`}"><span class="place${g.won ? " first" : ""}">${pos}</span><span class="info"><b>${when}</b><small>${g.hands}핸드 · 최적 ${rate}</small></span><b class="hand-net ${signCls(g.chips)}">${g.chips === null ? "-" : chipBB(g.chips)}</b></button></li>`; }).join("")}</ul>${moreBtn(n - shown.length)}`;
+    }
+    return { title: "지난 싯앤고 기록", sub: "최신 판부터", body: `
+      <div class="four">
+        <div class="box"><span>총 판 수</span><b>${n}판</b></div>
+        <div class="box"><span>우승</span><b>${won}번</b></div>
+        <div class="box"><span>평균 순위</span><b>${place.toFixed(1)}위</b></div>
+        <div class="box"><span>평균 최적 선택</span><b>${pctText(avg(rates))}</b></div>
+      </div>
+      <div class="box row1"><span>총 칩 변동</span><b class="${signCls(chips)}">${chipBB(chips)}</b></div>
+      ${known.length < n ? `<p class="note">예전에 우승한 ${n - known.length}판은 참가 인원이 저장되지 않아 칩 변동에서 뺐어요.</p>` : ""}${lost > 0 ? `<p class="note">참가한 ${Sng.stats.played}번 중 ${lost}번은 중간에 그만뒀거나 기록이 남지 않아 목록에 없어요.</p>` : ""}
+      ${onlySeg("data-tab", rep.tab, [["games", "판별 기록"], ["miss", "전체 실수 모아보기"]])}
+      ${list}`, foot: "" };
+  }
+  /** 핸드 기록이 남지 않은 판: 저장된 요약만 보여준다 */
+  function briefView() {
+    const g = SngLog.find(rep.at), types = Object.entries(g.types).filter(([k, n]) => PlayGrade.TYPES[k] && Number.isFinite(n)).sort((a, b) => b[1] - a[1]), good = rateOf(g.good, g.total);
+    return { title: "게임 결과", sub: `싯앤고, ${whenText(g.at)}`, body: `
+      <p class="rep-say">${g.won ? "우승했어요!" : "탈락했어요."}<small>이 판은 요약만 저장돼 있어서 핸드 기록과 분석은 열 수 없어요.</small></p>
+      <div class="four"><div class="box"><span>최종 순위</span><b>${g.of ? `${g.rank}/${g.of}위` : `${g.rank}위`}</b></div><div class="box"><span>진행 핸드</span><b>${g.hands}핸드</b></div>
+        <div class="box"><span>최적 선택</span><b>${pctText(good)}</b><small>${g.total ? `${g.good}/${g.total}번` : ""}</small></div><div class="box"><span>칩 변동</span><b class="${signCls(g.chips)}">${g.chips === null ? "-" : chipBB(g.chips)}</b></div></div>
+      <div class="box"><h3>스트리트별 좋은 선택</h3>${Sessions.STREETS.map(k => { const [a, b] = Array.isArray(g.streets[k]) ? g.streets[k].map(x => +x || 0) : [0, 0], x = rateOf(a, b); return `<div class="lane"><div class="row1"><span>${STREET_KO4[k]}</span><b>${pctText(x)} <small style="font-weight:500;color:var(--dim)">${b ? `${a}/${b}` : ""}</small></b></div>${gauge(x, "good")}</div>`; }).join("")}</div>
+      ${types.length ? `<div class="box"><h3>실수 유형</h3>${types.map(([k, n]) => `<div class="lane"><div class="row1"><span>${PlayGrade.TYPES[k]}</span><b>${n}번</b></div></div>`).join("")}</div>` : ""}
+      <button class="box link" data-go="log"><span>싯앤고<strong>전체 싯앤고 기록 보기</strong></span></button>`, foot: "" };
+  }
+
+  const VIEWS = { log: sngHistoryView, brief: briefView, result: resultView, score: scoreView, session: sessionView, type: typeView, hands: handsView }, PARENT = { hands: "result", score: "result", session: "result", type: "score" };
+  const repGame = () => rep.at === null ? Sessions.last(rep.mode) : SngLog.game(rep.at);
+  const parentOf = view => rep.at !== null && ["result", "brief"].includes(view) ? "log" : PARENT[view];
+  const scrollKey = () => rep.view === "log" ? "log-" + rep.tab : rep.view;
+  /** 지난 판을 볼 때는 "이번 게임"이 아니다 */
+  const oldWords = html => rep.at === null ? html : html.replaceAll("이번 게임", "이 게임");
+  function renderReport() {
+    const s = repGame();
+    if (!s?.end && !["log", "brief"].includes(rep.view)) return closeReport();
+    const v = VIEWS[rep.view](s), el = $("report");
+    el.innerHTML = `<div class="rep-top"><button data-close aria-label="닫기">×</button><div><h2 id="rep-title">${v.title}</h2><p>${oldWords(rep.view === "result" && rep.at !== null ? `${v.sub}, ${whenText(rep.at)}` : v.sub)}</p></div></div><div class="rep-body" tabindex="-1">${oldWords(v.body)}</div>${v.foot ? `<div class="rep-foot">${v.foot}</div>` : ""}`;
+    el.querySelector(".rep-body").scrollTop = rep.scroll[scrollKey()] || 0;
+  }
+  const keepScroll = () => { rep.scroll[scrollKey()] = $("report").querySelector(".rep-body")?.scrollTop || 0; };
   function openReport(view, mode) {
     clearTimeout(rep.timer); clearTimeout(bt.timer);
-    if (mode === "sng") rep.due = null;
-    if (!Sessions.last(mode)?.end) return;
-    Object.assign(rep, { view, mode, tip: null, type: null, scope: "game", scroll: {} });
+    if (mode === "sng" && view !== "log") rep.due = null;
+    if (view !== "log" && !Sessions.last(mode)?.end) return;
+    Object.assign(rep, { view, mode, tip: null, type: null, scope: "game", scroll: {}, at: null, back: false, tab: "games", only: false, more: 1 });
     $("report").hidden = false;
     renderReport();
     $("report").querySelector(".rep-body").focus({ preventScroll: true });
   }
-  function goReport(view) { keepScroll(); if (view !== rep.view && PARENT[view] === rep.view) rep.scroll[view] = 0; rep.view = view; renderReport(); }
+  /** 전체 기록 ↔ 판 하나. 마지막 판의 결과에서 열었으면 닫을 때 그 결과로 돌아간다. */
+  function openLog() {
+    keepScroll();
+    if (rep.at === null) Object.assign(rep, { back: true, tab: "games", more: 1 });
+    Object.assign(rep, { at: null, view: "log" });
+    renderReport();
+  }
+  function openGame(at) {
+    keepScroll();
+    const { "log-games": a, "log-miss": b } = rep.scroll;
+    Object.assign(rep, { at, view: SngLog.game(at) ? "result" : "brief", tip: null, type: null, scope: "game", only: false, scroll: { "log-games": a, "log-miss": b } });
+    renderReport();
+    $("report").querySelector(".rep-body").focus({ preventScroll: true });
+  }
+  function goBack() {
+    const up = parentOf(rep.view);
+    if (up === "log") return openLog();
+    if (up) return goReport(up);
+    if (rep.view === "log" && rep.back) { rep.back = false; return goReport("result"); }
+    closeReport();
+  }
+  function goReport(view) { keepScroll(); if (view !== rep.view && PARENT[view] === rep.view) { rep.scroll[view] = 0; if (view === "hands") rep.only = false; } rep.view = view; renderReport(); }
   function closeReport() {
     $("report").hidden = true;
+    if (showDue()) return; // 방금 끝난 판의 결과를 아직 보여주지 못했다
     // 끝난 싯앤고 화면은 대기 상태로 돌린다. 링게임은 리바이할 수 있게 테이블을 그대로 둔다.
     if (rep.mode === "sng" && bt.mode === "sng" && bt.over) Object.assign(bt, { g: null, over: null });
     if (state.tab === "battle") { renderBattle(); if (bt.g) schedule(); }
   }
   /** 기록된 핸드를 분석기에서 열고, 돌아올 버튼을 남긴다 */
-  function openReportHand(i) {
-    const h = Sessions.last(rep.mode).hands[i], hole = PostNotes.cards(h.hand);
+  function openReportHand(i, at) {
+    const h = (at ? SngLog.game(at) : repGame()).hands[i], hole = PostNotes.cards(h.hand);
     keepScroll();
     $("report").hidden = true;
     rep.fromReport = true;
@@ -4506,9 +4661,14 @@ const Backup = (() => {
     const b = e.target.closest("button");
     if (!b) return;
     const d = b.dataset;
-    if ("close" in d) PARENT[rep.view] ? goReport(PARENT[rep.view]) : closeReport();
+    if ("close" in d) goBack();
+    else if (d.go === "log") openLog();
+    else if (d.game) openGame(+d.game);
+    else if (d.tab) { keepScroll(); Object.assign(rep, { tab: d.tab, more: 1 }); rep.scroll["log-" + d.tab] = rep.scroll["log-" + (d.tab === "miss" ? "games" : "miss")]; renderReport(); }
+    else if (d.only) { rep.only = d.only === "miss"; goReport("hands"); }
+    else if ("more" in d) { rep.more++; goReport("log"); }
     else if (d.go) goReport(d.go);
-    else if (d.open) openReportHand(+d.open);
+    else if (d.open) openReportHand(+d.open, +d.at);
     else if (d.type) { rep.type = d.type; goReport("type"); }
     else if (d.scope) { rep.scope = d.scope; goReport("score"); }
     else if (d.tip) { rep.tip = rep.tip === d.tip ? null : d.tip; goReport("session"); }
@@ -4611,7 +4771,7 @@ const Backup = (() => {
     $("bt-panel").innerHTML = `<div class="ask"><h2>100bb씩 들고 시작한다</h2><p>칩을 모두 잃으면 탈락이다. 10핸드마다 블라인드가 올라, 금액은 늘 그때의 bb로 표시된다.</p></div>
       <div class="tiers" role="group" aria-label="난이도">${Object.entries(Sng.TIERS).map(([id, t]) => `<button data-tier="${id}" aria-pressed="${t === tier}">${t.ko}<small>${t.size}인</small></button>`).join("")}</div>
       <p class="tier-note" role="status">상대: ${tier.pool.join(", ")}</p>
-      ${Sng.game ? `<button class="resume" data-resume>하던 게임 이어 하기 (생존 ${Sng.alive()}/${Sng.size})</button>` : ""}<div class="go-row">${Sessions.last("sng") ? `<button data-result>지난 게임<br>결과</button>` : ""}<button class="next" data-newgame>새 게임 시작</button></div>`;
+      ${Sng.game ? `<button class="resume" data-resume>하던 게임 이어 하기 (생존 ${Sng.alive()}/${Sng.size})</button>` : ""}<div class="go-row">${Sessions.last("sng") ? `<button data-result>지난 게임<br>결과</button>` : ""}${SngLog.games.length ? `<button data-log>지난<br>기록</button>` : ""}<button class="next" data-newgame>새 게임 시작</button></div>`;
   }
   /* 칩 그림. 금액은 화면에 보이는 bb 기준이고 게임 진행에는 쓰지 않는다. */
   const chipsHTML = n => `<span class="coins" aria-hidden="true">${"<i></i>".repeat(n)}</span>`;
@@ -5016,6 +5176,7 @@ const Backup = (() => {
     else if ("newgame" in b.dataset) bt.g ? openLobby() : newGame();
     else if ("resume" in b.dataset) newHand();
     else if ("result" in b.dataset) openReport("result", bt.mode);
+    else if ("log" in b.dataset) openReport("log", "sng");
   });
   $("bt-panel").addEventListener("input", e => {
     if (e.target.id !== "bt-slide") return;
@@ -5029,6 +5190,7 @@ const Backup = (() => {
   $("ring-shuffle").addEventListener("click", () => shuffleRing());
   $("ring-history").addEventListener("click", openHistory);
   $("sng-hands").addEventListener("click", openSngHands);
+  $("menu-log").addEventListener("click", () => { closeMenu(); openReport("log", "sng"); });
   $("menu-result").addEventListener("click", () => { closeMenu(); openReport("result", bt.mode); });
   $("ring-finish").addEventListener("click", () => { closeMenu(); if (endRingSession()) openReport("result", "ring"); });
   $("history").addEventListener("click", e => {
