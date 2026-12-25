@@ -529,6 +529,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #lab-acts .do span{display:flex;align-items:center;gap:6px;flex:none;font-size:15px}
 #lab-acts .do .none{color:var(--dim);font-weight:500;font-style:normal}
 #lab-body #lab-acts .basis{padding:8px 0;border-top:1px solid var(--line)}
+#lab-acts .est{font-size:.85em;opacity:.72}
 #lab-acts p{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--dim);word-break:keep-all}
 #lab-mix{margin-bottom:12px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .pre-notes{display:grid;gap:6px;margin-top:2px;padding-top:10px;border-top:1px solid var(--line)}#lab-body .pre-notes .sub{font-size:14px;line-height:1.5}
@@ -3340,11 +3341,24 @@ const PlayGrade = (() => {
     if (act === "fold") return x > 0.9 ? { grade: "good" } : { grade: x > 0.7 ? "slip" : "miss", type: "foldMore" };
     return x <= 1.1 ? { grade: "good" } : { grade: x <= 1.3 ? "slip" : "miss", type: act === "raise" ? "raiseMore" : "callMore" };
   }
-  /** 내가 플랍 전 레이저가 아니고 먼저 행동하는 자리(상대 한 명). 체크가 기본이고, 먼저 벳은 강한 핸드나 드로우만 괜찮다고 본다. */
-  function oopLead({ hole, board, pot, size }) {
-    const { q } = chartFor({ hole, board, pot, size, ip: false }), big = ["monster", "twoPair"].includes(q.hs.level);
-    if (!size) return { grade: board.length === 5 && big ? "okay" : "good" };
-    return big || q.kind === "strong" || q.kind === "draw" ? { grade: "okay" } : { grade: "slip", type: "raiseMore" };
+  /* 채점표가 없는 자리의 추정 기준. 벳을 마주하지 않은 멀티웨이, 또는 플랍 전 레이저가 아니고 먼저 행동하는 1대1.
+     핸드 강도별로 [등급, 권장도(%)] */
+  const ESTIMATE = {
+    big: { check: ["okay", 35], bet: ["good", 75] },
+    strong: { check: ["good", 60], bet: ["good", 75] },
+    draw: { check: ["good", 60], bet: ["okay", 45] },
+    weak: { check: ["good", 80], bet: ["slip", 20] }
+  };
+  function estimate({ hole, board, pot, size, multi }) {
+    const { q } = chartFor({ hole, board, pot, size, ip: false }), tier = ["monster", "twoPair"].includes(q.hs.level) ? "big" : ["strong", "draw"].includes(q.kind) ? q.kind : "weak";
+    const [grade, pct] = ESTIMATE[tier][size ? "bet" : "check"], checks = tier === "weak" && multi ? 85 : ESTIMATE[tier].check[1];
+    return { grade, type: grade === "slip" ? "raiseMore" : undefined, tier, pct: size ? pct : checks, checks, bets: ESTIMATE[tier].bet[1] };
+  }
+  /** BB가 림프만 받아 공짜로 볼 수 있는 자리. 체크가 기본이고, 레이즈는 상위 25%까지 좋다고 본다. */
+  function limpedBB({ act, hand }) {
+    const p = Engine.PERCENTILE[hand];
+    if (act === "check") return { grade: "good", pct: 85 };
+    return p <= 25 ? { grade: "good", pct: 65 } : p <= 45 ? { grade: "okay", pct: 35 } : { grade: "slip", type: "raiseMore", pct: 15 };
   }
   /** 벳을 마주한 결정: 분석기와 같은 방법으로 구한 에퀴티와 필요 에퀴티의 차이. 10%p 넘게 어긋나면 실수, 그 안이면 작은 실수. */
   function facing({ act, hole, board, pot, bet, foes, foe, range, canRaise }) {
@@ -3390,7 +3404,7 @@ const PlayGrade = (() => {
     const hole = PostNotes.cards(n.hand), board = PostNotes.cards(n.board), q = n.street === "flop" ? Flop.describe({ ip: n.ip, pot: n.pot }, hole, board) : TurnRiver.describe({ mode: "bet", street: n.street, ip: n.ip, pot: n.pot, hole, board });
     return (n.street === "flop" ? Flop : TurnRiver).strategy(q).best.some(b => b !== "check") ? "sizing" : "raiseMore";
   }
-  return { TYPES, preflop, pushFold, facing, betting, oopLead, chartFor, ofNote };
+  return { TYPES, preflop, pushFold, facing, betting, estimate, limpedBB, chartFor, ofNote };
 })();
 </script>
 
@@ -4120,40 +4134,46 @@ const Backup = (() => {
     const before = g.log.slice(0, g.log.indexOf(e)), foe = g.players.find(p => p.seat !== HERO && !p.gone && !before.some(a => a.seat === p.seat && a.type === "fold")), ip = Game.inPosition(g, g.players[HERO].pos, foe.pos);
     return ip || g.preflopAggressor === HERO ? { hole: g.players[HERO].hole, board: e.board, pot: inBB(e.pot), size: e.type === "bet" ? inBB(e.to) : 0, ip } : null;
   }
-  /** 벳이 없는데 채점표도 못 쓰는 1대1 장면: 플랍 전 레이저가 아니고 먼저 행동하는 자리 */
-  const leadScene = (g, e) => !e.toCall && e.foes === 1 && !bettingScene(g, e) ? { hole: g.players[HERO].hole, board: e.board, pot: inBB(e.pot), size: e.type === "bet" ? inBB(e.to) : 0 } : null;
+  /** 벳을 마주하지 않았는데 채점표를 못 쓰는 장면(멀티웨이, 또는 레이저가 아니고 먼저 행동하는 1대1): PlayGrade.estimate의 입력값 */
+  const estScene = (g, e) => e.street !== "preflop" && !e.toCall && !bettingScene(g, e) ? { hole: g.players[HERO].hole, board: e.board, pot: inBB(e.pot), size: e.type === "bet" ? inBB(e.to) : 0, multi: e.foes > 1 } : null;
   /** 플랍 전 결정을 무엇으로 채점할지.
-      table = 6명, 80~150bb의 레인지 표 | jam = 12bb 이하의 올인/폴드 기준 | ref = 인원이나 스택이 달라 레인지 표를 참고치로만 쓴다 | null = 채점 제외 */
+      limp = BB가 림프만 받은 자리의 추정 기준 | table = 6명, 80~150bb의 레인지 표 | jam = 12bb 이하의 올인/폴드 기준 | ref = 인원이나 스택이 달라 레인지 표를 참고치로만 쓴다 | null = 채점 제외 */
   function preflopBasis(g, e) {
     if (e.spotId) return { kind: "table", spotId: e.spotId };
     const before = g.log.slice(0, g.log.indexOf(e)), seats = g.players.filter(p => !p.gone).length, folded = seat => before.some(a => a.seat === seat && a.type === "fold");
     const whole = seats === 6 && g.start[HERO] >= 80 * g.bb && g.start[HERO] <= 150 * g.bb, live = g.players.filter(p => p.seat !== HERO && !p.gone && !folded(p.seat));
     const depth = Math.min(g.start[HERO], Math.max(...live.map(p => g.start[p.seat]))) / g.bb;
+    const limp = e.pos === "BB" && !e.toCall && !before.some(a => a.type === "raise") && ["check", "raise"].includes(e.type) ? { kind: "limp", depth } : null;
     if (depth <= Bots.SHORT) {
       const raises = before.filter(a => a.type === "raise"), last = raises.at(-1), since = last ? before.slice(before.indexOf(last)) : [];
       const act = e.type === "fold" ? "fold" : e.type === "raise" && (e.allin || e.to >= depth * g.bb) ? "raise" : e.type === "call" && last && (e.allin || last.allin) ? "call" : null;
-      if (!act) return { kind: null, depth };
+      if (!act) return limp || { kind: null, depth };
       const others = e.pos !== "BB" && live.some(p => p.pos !== "BB" && !since.some(a => a.seat === p.seat) && !before.some(a => a.seat === p.seat && a.allin));
       return { kind: "jam", depth, act, last, width: Bots.jamWidth({ headsUp: g.headsUp, pos: e.pos, depth, limpers: before.some(a => a.type === "call"), last, odds: e.toCall / (e.pot + e.toCall), raises: raises.length, others }) };
     }
+    if (limp) return limp;
     if (whole || seats < 3) return { kind: null, depth };
     const spot = Game.spotFor({ ...g, street: "preflop", log: before }, HERO);
     return spot ? { kind: "ref", spotId: spot.id, seats, depth } : { kind: null, depth };
   }
+  /** 추정 채점에서 저장할 것만. 권장도(%)는 화면에서 다시 구한다. */
+  const gradeOf = ({ grade, type }) => type ? { grade, type } : { grade };
+  /** 정해진 레인지 표나 드릴 채점표가 아니라 규칙으로 추정한 채점인가 */
+  const isEstimate = (g, e) => e.street === "preflop" ? ["limp", "jam", "ref"].includes(preflopBasis(g, e).kind) : !!estScene(g, e);
   function gradeNow(g, e) {
     const hole = g.players[HERO].hole, act = e.type === "fold" ? "fold" : ["bet", "raise"].includes(e.type) ? "raise" : "call", index = g.log.indexOf(e), before = g.log.slice(0, index);
     let x = null;
     if (e.street === "preflop") {
       const b = preflopBasis(g, e), hand = Engine.normalizeHand(...hole);
-      x = b.kind === "jam" ? PlayGrade.pushFold({ act: b.act, hand, width: b.width }) : b.kind ? PlayGrade.preflop(b.spotId, hand, act) : null;
+      x = b.kind === "jam" ? PlayGrade.pushFold({ act: b.act, hand, width: b.width }) : b.kind === "limp" ? gradeOf(PlayGrade.limpedBB({ act: e.type, hand })) : b.kind ? PlayGrade.preflop(b.spotId, hand, act) : null;
     }
     else if (e.toCall && e.aggressor !== null) {
       const sc = sceneOf(g, entryTarget(g, e)), last = before.findLast(a => a.seat === e.aggressor && ["bet", "raise"].includes(a.type));
       x = PlayGrade.facing({ act, hole, board: e.board, pot: sc.pot, bet: sc.bet, foes: sc.foes, foe: sc.foe, range: sc.range, canRaise: !e.allin && !last?.allin });
     } else {
-      const scene = bettingScene(g, e), lead = leadScene(g, e);
+      const scene = bettingScene(g, e), est = estScene(g, e);
       if (scene) x = PlayGrade.betting(scene);
-      else if (lead) x = PlayGrade.oopLead(lead);
+      else if (est) x = gradeOf(PlayGrade.estimate(est));
     }
     return { street: e.street, act: e.type, to: e.to ? inBB(e.to) : 0, grade: null, ...x };
   }
@@ -4180,7 +4200,6 @@ const Backup = (() => {
       const b = preflopBasis(g, e);
       if (!x.grade) {
         if (b.spotId) return "레인지 표에 없는 액션이다.";
-        if (act === "check") return "공짜로 플랍을 보는 자리라 채점할 선택이 없다.";
         if (b.depth <= Bots.SHORT) return "12bb 이하의 숏스택인데 올인도 폴드도 아니라 채점 기준이 없다. 원칙: 숏스택은 플랍 전에 올인 아니면 폴드로 단순하게 간다.";
         if (g.headsUp) return "둘만 남은 헤즈업은 6-Max 레인지 표로 채점하지 않는다. 원칙: 헤즈업에서는 평소보다 훨씬 넓게 오픈하고, 블라인드도 넓게 지킨다.";
         const before = g.log.slice(0, g.log.indexOf(e));
@@ -4189,9 +4208,13 @@ const Backup = (() => {
         return note ? `${note} ${preflopRule(g, e, before)}`.trim() : "레인지 표에 없는 상황이라 채점하지 않았다.";
       }
       const spot = Ranges.byId[b.spotId], hand = Engine.normalizeHand(...g.players[HERO].hole);
-      if (b.kind === "jam") return `${hand}(상위 약 ${Math.max(1, Math.round(Engine.PERCENTILE[hand]))}%), ${e.pos} ${Math.round(b.depth * 10) / 10}bb. ${b.last ? `${b.last.pos} 레이즈에 이어 갈` : "올인할"} 만한 핸드는 상위 약 ${Math.round(b.width)}%까지다. (숏스택 푸시/폴드 기준 참고치)`;
+      if (b.kind === "jam") return `${hand}(상위 약 ${Math.max(1, Math.round(Engine.PERCENTILE[hand]))}%), ${e.pos} ${Math.round(b.depth * 10) / 10}bb. ${b.last ? `${b.last.pos} 레이즈에 이어 갈` : "올인할"} 만한 핸드는 상위 약 ${Math.round(b.width)}%까지다.`;
+      if (b.kind === "limp") {
+        const top = `${hand}(상위 약 ${Math.max(1, Math.round(Engine.PERCENTILE[hand]))}%)`;
+        return act === "check" ? `${top}, 앞에서 콜만 해 공짜로 플랍을 보는 기본 선택이다.` : x.grade === "good" ? `${top}, 림퍼를 상대로 밸류 레이즈하기 좋은 핸드다.` : x.grade === "okay" ? `${top}, 레이즈해도 되지만 체크로 공짜 플랍을 보는 편이 무난하다.` : `${top}, 약한 핸드로 팟을 키우기보다 체크로 공짜 플랍을 보는 게 낫다.`;
+      }
       const mine = act === "fold" ? "fold" : act === "raise" ? "raise" : "call", res = Engine.grade(spot.table[hand], mine), best = res.best[0];
-      return `${hand}, ${spotName(spot)} 레인지 기준 ${res.verdict}. 최선은 ${actName(spot, best)} ${spot.table[hand][best]}%.${b.kind === "ref" ? b.seats < 6 ? " (6-Max 기준 참고치)" : " (100bb 기준 참고치)" : ""}`;
+      return `${hand}, ${spotName(spot)} 레인지 기준 ${res.verdict}. 최선은 ${actName(spot, best)} ${spot.table[hand][best]}%.${b.kind === "ref" ? b.seats < 6 ? " 6-Max 레인지를 빌려 봤다." : " 100bb 레인지를 빌려 봤다." : ""}`;
     }
     if (x.eq !== undefined) {
       const gap = x.eq - x.need, near = Math.abs(gap) < 0.03, good = x.grade === "good", bad = x.grade === "slip" || x.grade === "miss";
@@ -4200,23 +4223,25 @@ const Backup = (() => {
         : good ? "앞서 있어 밸류 레이즈다" : bad ? "레이즈하기에 모자라다" : gap > -0.03 ? "콜은 되지만 레이즈할 만큼 앞서지는 않다" : "모자라지만 드로우가 있다";
       return `필요 에퀴티 ${pct(x.need)}, 추정 ${pct(x.eq)}. ${say}.`;
     }
-    if (x.grade && leadScene(g, e)) {
-      const boss = g.preflopAggressor, raiser = Number.isInteger(boss) && !g.log.slice(0, g.log.indexOf(e)).some(a => a.seat === boss && a.type === "fold"), to = raiser ? "프리플랍 레이저에게 " : "";
-      if (act === "check") return x.grade === "good" ? `${e.strength}. OOP에서는 ${raiser ? "프리플랍 레이저에게 체크로 넘기는" : "먼저 체크하는"} 게 기본이다.` : `${e.strength}. 체크도 되지만, 리버에서 이만큼 강하면 먼저 벳해 밸류를 받는 편이 낫다.`;
-      return x.grade === "okay" ? `${e.strength}. 이 정도 핸드면 OOP에서 먼저 벳해도 괜찮다. 기본은 체크다.` : `${e.strength}. OOP에서 ${to}먼저 벳하기보다 체크가 기본이다.`;
+    const est = estScene(g, e);
+    if (est) {
+      const { tier } = PlayGrade.estimate(est), boss = g.preflopAggressor, raiser = Number.isInteger(boss) && boss !== HERO && !g.log.slice(0, g.log.indexOf(e)).some(a => a.seat === boss && a.type === "fold");
+      const say = act === "check" ? { weak: est.multi ? "상대가 여럿이라 약한 핸드는 체크가 기본이다" : `OOP에서는 ${raiser ? "프리플랍 레이저에게 체크로 넘기는" : "먼저 체크하는"} 게 기본이다`, big: "체크도 되지만, 강한 핸드라 밸류 벳도 고려할 수 있다" }[tier] || `체크로 봐도 좋다. ${tier === "draw" ? "드로우라 벳을 섞어도 된다" : "강한 편이라 벳해도 된다"}`
+        : { weak: `${est.multi ? "멀티웨이" : "OOP"}에서는 약한 핸드로 벳하기보다 체크가 기본이다`, draw: "드로우라 벳해도 괜찮지만, 체크로 싸게 보는 편이 무난하다" }[tier] || "강한 핸드라 벳으로 밸류를 받는 게 좋다";
+      return `${e.strength}. ${say}.`;
     }
     if (x.grade) {
       const scene = bettingScene(g, e), { best } = PlayGrade.chartFor(scene), mine = scene.size ? `, 내 벳은 팟의 ${pct(scene.size / scene.pot)}` : "";
       return `${e.strength}${mine}. 드릴 채점표의 최선은 ${best.map(b => BET_KO[b]).join("이나 ")}${x.grade === "okay" ? ". 이 선택도 괜찮다" : ""}.`;
     }
-    return e.toCall ? "상대 레인지에 남는 핸드가 없어 에퀴티를 낼 수 없다." : "상대가 둘 이상이라 드릴 채점표를 쓸 수 없다. 원칙: 멀티웨이에서는 블러프와 얇은 밸류를 크게 줄이고, 강한 핸드나 좋은 드로우 위주로 벳하며 애매한 핸드는 체크한다.";
+    return "상대 레인지에 남는 핸드가 없어 에퀴티를 낼 수 없다.";
   }
   function renderMyActs() {
     const g = bt.g, mine = labOver && g?.over && !lab.imported ? g.log.filter(e => e.seat === HERO) : [], el = $("lab-acts");
     el.hidden = !mine.length;
     el.innerHTML = !mine.length ? "" : `<h2 id="lab-acts-title">내 행동 평가</h2><ol>${mine.map(e => {
       const x = gradeEntry(g, e), [name, sign] = GRADE_KO[x.grade] || [];
-      return `<li><div class="do">${Game.STREET_KO[e.street]} ${actText(e)}<span>${name ? `<i class="mk ${x.grade}" aria-hidden="true">${sign}</i>${name}` : `<em class="none">채점 제외</em>`}</span></div><p>${whyGrade(g, e, x)}</p></li>`;
+      return `<li><div class="do">${Game.STREET_KO[e.street]} ${actText(e)}<span>${name ? `<i class="mk ${x.grade}" aria-hidden="true">${sign}</i>${name}` : `<em class="none">채점 제외</em>`}</span></div><p>${whyGrade(g, e, x)}${x.grade && isEstimate(g, e) ? ` <span class="est">(추정)</span>` : ""}</p></li>`;
     }).join("")}</ol>${bt.leaks.length ? `<p class="basis">추정 에퀴티는 상대 성향까지 반영한 값이라 결과 화면의 "EV 손실 주의" 숫자와 다를 수 있다.</p>` : ""}`;
   }
   function logSession(g, sngGame) {
@@ -4329,7 +4354,7 @@ const Backup = (() => {
       <div class="box"><h3>스트리트별 좋은 선택</h3>
         <div class="seg2" role="group" aria-label="기준">${[["game", "이번 게임"], ["all", "누적"]].map(([k, name]) => `<button data-scope="${k}" aria-pressed="${rep.scope === k}">${name}</button>`).join("")}</div>
         ${Sessions.STREETS.map(k => { const [a, b] = lanes[k], x = rateOf(a, b); return `<div class="lane"><div class="row1"><span>${STREET_KO4[k]}</span><b>${x === null ? "-" : `${x}%`} <small style="font-weight:500;color:var(--dim)">${b ? `${a}/${b}` : ""}</small></b></div>${gauge(x, "good")}</div>`; }).join("")}
-        <p class="note">플랍 전은 6명, 80~150bb일 때 레인지 표로 채점하고, 그 밖에는 참고치로 채점해요.</p></div>`, foot: "" };
+        <p class="note">플랍 전은 6명, 80~150bb일 때 레인지 표로 채점하고, 그 밖에는 규칙으로 추정해 채점해요.</p></div>`, foot: "" };
   }
 
   const netBB = x => `<b class="hand-net ${x > 0 ? "plus" : x < 0 ? "minus" : "zero"}">${x > 0 ? "+" : x < 0 ? "-" : ""}${Math.abs(x)}BB</b>`;
@@ -4635,15 +4660,22 @@ const Backup = (() => {
     const x = gradeEntry(g, e), leak = bt.leaks.find(l => l.entry === e);
     let pct = null;
     if (!x.grade) return { grade: null, pct };
+    const est = estScene(g, e);
     if (e.street === "preflop") {
-      const b = preflopBasis(g, e);
-      if (b.spotId) pct = Ranges.byId[b.spotId].table[Engine.normalizeHand(...g.players[HERO].hole)][e.type === "fold" || e.type === "raise" ? e.type : "call"];
+      const b = preflopBasis(g, e), hand = Engine.normalizeHand(...g.players[HERO].hole);
+      if (b.spotId) pct = Ranges.byId[b.spotId].table[hand][e.type === "fold" || e.type === "raise" ? e.type : "call"];
+      else if (b.kind === "limp") pct = PlayGrade.limpedBB({ act: e.type, hand }).pct;
+      else if (b.kind === "jam") { // 기준 폭의 경계가 50%, 멀어질수록 0이나 100에 가까워진다
+        const go = Math.min(95, Math.max(5, 100 / (1 + (Engine.PERCENTILE[hand] / b.width) ** 4)));
+        pct = b.act === "fold" ? 100 - go : go;
+      }
     } else if (x.eq !== undefined) pct = (leak ? leak.equity : x.eq) * 100; // EV 손실 주의가 함께 뜨면 그 줄과 같은 숫자를 쓴다
+    else if (est) pct = PlayGrade.estimate(est).pct;
     else {
-      const lead = leadScene(g, e), chart = PlayGrade.chartFor(lead ? { ...lead, ip: false } : bettingScene(g, e)), share = planShare(lead ? leadPlan(chart.q, e.board.length === 5) : chart);
-      pct = lead && e.type === "bet" ? (share.bet33 || 0) + (share.bet75 || 0) : share[chart.act] || 0;
+      const chart = PlayGrade.chartFor(bettingScene(g, e));
+      pct = planShare(chart)[chart.act] || 0;
     }
-    return { grade: x.grade, pct: pct === null ? null : Math.round(pct) };
+    return { grade: x.grade, pct: pct === null ? null : (isEstimate(g, e) ? "~" : "") + Math.round(pct) };
   }
   /* 결과 창 접기: 핸들이나 손익 줄을 끌거나 누르고, 로그가 맨 위일 때는 로그를 끌어내려도 된다.
      접으면 손익 줄과 아래 버튼만 남아 테이블이 모두 보인다. */
@@ -5127,18 +5159,17 @@ const Backup = (() => {
     for (const a of ok) out[a] = (100 - top) / ok.length;
     return out;
   }
-  /** 플랍 전 레이저가 아니고 먼저 행동하는 1대1 자리. "내 행동 평가"와 같은 기준 (PlayGrade.oopLead) */
-  function leadPlan(q, river) {
-    const big = ["monster", "twoPair"].includes(q.hs.level);
-    if (river && big) return { best: ["bet75", "check"], ok: [], why: "리버에서 이만큼 강하면 먼저 벳해 밸류를 받거나, 체크로 상대의 벳을 끌어낸다." };
-    return big || q.kind === "strong" || q.kind === "draw" ? { best: ["check"], ok: ["bet33"], why: "플랍 전 레이저가 아니고 먼저 행동하는 자리라 체크가 기본이다. 이 정도 핸드면 먼저 벳을 조금 섞을 수 있다." }
-      : { best: ["check"], ok: [], why: "플랍 전 레이저가 아니고 먼저 행동하는 자리라 체크로 넘긴다." };
+  /** 멀티웨이나 레이저가 아니고 먼저 행동하는 자리. "내 행동 평가"와 같은 추정 기준의 체크, 벳 권장도를 합 100으로 맞춘다. */
+  function estPlan({ hole, board, pot, multi }) {
+    const { tier, checks, bets } = PlayGrade.estimate({ hole, board, pot, size: 0, multi }), check = Math.round(checks / (checks + bets) * 100), value = tier === "big" || tier === "strong";
+    const where = multi ? "상대가 여럿이라" : "플랍 전 레이저가 아니고 먼저 행동하는 자리라";
+    return { share: { check, [value ? "bet75" : "bet33"]: 100 - check }, why: value ? `${where} 조심할 자리지만, 이 정도로 강하면 벳으로 밸류를 받는 쪽이 조금 더 낫다. 체크도 된다.` : tier === "draw" ? `${where} 체크로 싸게 보는 게 기본이고, 드로우라 벳도 섞는다.` : `${where} 약한 핸드는 체크가 기본이다.` };
   }
   /** 벳이 없을 때 */
   function betPlan(pot) {
     const { hand: hole, board, ip, lead } = lab, flop = board.length === 3;
+    if (lab.foes > 1 || lead && !ip) return estPlan({ hole, board, pot, multi: lab.foes > 1 });
     const { q, best, ok } = PlayGrade.chartFor({ hole, board, pot, size: 0, ip });
-    if (lead && !ip) return leadPlan(q, board.length === 5);
     return { best, ok, why: (flop ? Flop : TurnRiver).explain(q, best[0]) };
   }
   /** 벳을 마주했을 때. 필요 에퀴티와 추정 에퀴티의 차이로 정한다. */
@@ -5165,11 +5196,11 @@ const Backup = (() => {
   function renderPlan() {
     if (lab.hand.length < 2 || lab.board.length < 3) return;
     const num = id => Math.max(0, parseFloat($(id).value) || 0), pot = num("lab-pot"), bet = num("lab-bet"), face = bet > 0;
-    $("lab-ip").hidden = face;
+    $("lab-ip").hidden = face || lab.foes > 1; // 멀티웨이 기준은 포지션을 나누지 않는다
     $("lab-ip").textContent = lab.ip ? "포지션 있음 ⇄" : "포지션 없음 ⇄";
     $("lab-ip").setAttribute("aria-label", `${lab.ip ? "포지션 있음, 내가 나중에 행동" : "포지션 없음, 내가 먼저 행동"}. 눌러서 바꾸기`);
-    const plan = !face ? betPlan(pot) : lab.eq ? facePlan(pot, bet, num("lab-stack")) : null, f = plan && planShare(plan);
-    const text = plan ? `${plan.why} (규칙 기반 근사 비율${!face && lab.foes > 1 ? ", 1대1 기준" : ""})` : "에퀴티 계산을 누르면 권장 비율이 표시된다.";
+    const plan = !face ? betPlan(pot) : lab.eq ? facePlan(pot, bet, num("lab-stack")) : null, f = plan && (plan.share || planShare(plan));
+    const text = plan ? `${plan.why} (규칙 기반 근사 비율${!face && lab.foes > 1 ? ", 멀티웨이 기준" : ""})` : "에퀴티 계산을 누르면 권장 비율이 표시된다.";
     $("lab-plan").innerHTML = `<div class="freq">${PLAN_ROWS[face ? "face" : "bet"].map(([a, name]) => { const x = Math.round(f?.[a] || 0); return `<div>${name}<u><i class="a-${a === "check" ? "call" : a}" style="width:${x}%"></i></u><em>${f ? x + "%" : "–"}</em></div>`; }).join("")}</div><p class="why">${text}</p>`;
   }
   /** 이미 계산한 상태에서 레인지나 필터가 바뀌면 바로 다시 계산한다 */
