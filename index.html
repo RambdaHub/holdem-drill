@@ -283,6 +283,10 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #battle .bar button{margin:0;padding:0 8px;color:var(--dim);font-weight:600;flex:none}
 #battle .bar>span{font-size:13px;line-height:1.2}#battle .bar>span b{display:block;font-size:15px}#battle .bar #stat-a{margin-left:4px}
 #battle .bar #bt-badges{margin-left:auto}
+/* 싯앤고: 버튼이 하나 더 있어 폭과 간격을 줄인다 */
+#battle .bar #sng-hands{width:44px;padding:0;font-size:21px;line-height:1}
+#battle .bar:has(#sng-hands:not([hidden])){gap:5px}
+@media(max-width:374px){#battle .bar:has(#sng-hands:not([hidden])){gap:3px;letter-spacing:-.03em}#battle .bar:has(#sng-hands:not([hidden])) button:not(#sng-hands){padding:0 5px;font-size:13px}#battle .bar:has(#sng-hands:not([hidden])) #stat-a{margin-left:2px}#battle .bar:has(#sng-hands:not([hidden])) #bt-mode::after{margin-left:4px;width:6px;height:6px}}
 #battle{position:relative}
 #bt-mode{background:var(--felt)!important;color:var(--ink)!important;white-space:nowrap}
 #bt-mode::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 7px;border:solid;border-width:0 2px 2px 0;rotate:45deg}
@@ -298,6 +302,23 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #ring-tools button[aria-pressed=true]{background:var(--felt);box-shadow:inset 0 0 0 2px #8d5fa3}
 #ring-tools button:disabled{color:var(--dim);opacity:.6;cursor:default}
 #ring-tools button.sure{background:var(--raise)}
+/* 칩: 옆에서 본 납작한 칩을 겹쳐 쌓는다 */
+.coins{--a:#8d5fa3;--b:#f1e9f6;display:inline-flex;flex-direction:column-reverse;flex:none}
+#bt-table .coins i{display:block;box-sizing:border-box;width:18px;height:7px;margin:0;border:0;border-radius:3.5px;background:linear-gradient(90deg,var(--a) 18%,var(--b) 18% 38%,var(--a) 38% 62%,var(--b) 62% 82%,var(--a) 82%);box-shadow:0 0 0 1px #2a1832}
+#bt-table .coins i+i{margin-bottom:-4px}#bt-table .pile .coins i+i{margin-bottom:-3px}
+#bt-table .big .coins{--a:var(--raise);--b:#ffe3e8}
+.pile{position:absolute;left:50%;bottom:100%;translate:-50% 0;margin-bottom:3px;display:flex;align-items:flex-end;gap:2px;pointer-events:none}
+.pile .coins:nth-child(2){--a:#c99a2e;--b:#fff3d0}.pile .coins:nth-child(3){--a:#2f8f62;--b:#dcf6e8}
+/* 낮은 테이블은 보드와 팟 사이가 좁아 글자 옆에 작게 둔다 */
+@container (max-height:400px){#bt-table .bet{gap:4px}#bt-table .bet .coins i{width:13px;height:6px}#bt-table .bet .coins i+i{margin-bottom:-3px}#bt-table .pile{position:static;translate:none;display:inline-flex;margin:0 4px 0 0;gap:1px;vertical-align:1px}#bt-table .pile .coins i{width:9px;height:5px}#bt-table .pile .coins i+i{margin-bottom:-2px}}
+@container (max-width:300px) and (max-height:400px){#bt-table .pile{margin-right:2px;gap:0}#bt-table .pile .coins i{width:7px}#bt-table .pot{letter-spacing:-.03em}#bt-table .bet{gap:3px;letter-spacing:-.03em}#bt-table .bet .coins i{width:11px}}
+#bt-table .bet{z-index:1}
+.bet.in .coins{animation:toss .3s cubic-bezier(.2,.8,.4,1)}
+@keyframes toss{from{transform:translate(var(--dx),var(--dy)) scale(.8);opacity:.3}70%{transform:translateY(-4px)}}
+.fly{position:absolute;opacity:0;pointer-events:none;translate:-50% -50%;animation:gather .42s ease-in}
+@keyframes gather{from{opacity:1}80%{opacity:1}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.85)}}
+.pile.grow{animation:pile .24s ease-out .3s}
+@keyframes pile{40%{transform:translateY(-3px) scale(1.12)}}
 .fold-tag{position:absolute;right:-3px;top:-8px;padding:0 6px;border-radius:7px;background:#3b3044;color:var(--ink);font-size:12px;line-height:17px;font-style:normal;font-weight:600}
 .ava{position:absolute;left:-5px;top:-11px;font-size:19px;line-height:1;font-style:normal}
 .street{position:absolute;left:0;top:-4px;height:44px;padding:0;background:none;text-align:left;z-index:2}
@@ -336,6 +357,10 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #history .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 #history .pair button{min-height:50px;border-radius:14px;background:var(--felt);font-size:16px;font-weight:600}
 #history .pair .go{background:var(--ink);color:#1b1320}
+.past.sng li{display:grid;grid-template-columns:34px 47px 38px minmax(0,1fr) auto;gap:7px;align-items:center;min-height:52px;padding:6px 0;border-bottom:1px solid var(--line)}
+.past.sng li:last-child{border:0}.past.sng .no{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}.past.sng .hand-net{font-size:16px}
+.past.sng .brd{gap:2px}.past.sng .brd .mc{width:19px;height:27px;font-size:12px;line-height:11px}.past.sng .brd .mc svg{width:9px;height:9px}
+@media(max-width:340px){.past.sng li{gap:4px;grid-template-columns:30px 46px 34px minmax(0,1fr) auto}.past.sng .brd{gap:1px}.past.sng .brd .mc{width:17px}.past.sng .hand-net{font-size:15px}}
 #history .msg{margin-top:10px;font-size:14px;color:var(--dim);word-break:keep-all}
 #history textarea{width:100%;height:120px;margin-top:8px;border:0;border-radius:10px;padding:10px;background:#30263a;color:var(--ink);font:14px/1.45 inherit;font-family:inherit}
 .arch{display:inline-block;padding:0 7px;border-radius:7px;background:#d9cce0;color:#1b1320;font-size:13px;line-height:19px;font-weight:700!important;margin:0 4px}
@@ -407,7 +432,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 <main id="battle" hidden>
   <div class="bar"><button id="bt-mode" aria-expanded="false" aria-controls="mode-menu"></button>
     <span id="stat-a">손익 <b id="bt-net">0bb</b></span><span id="stat-b">핸드 <b id="bt-hands">0</b></span><button id="sng-new" hidden>새 게임</button>
-    <button id="bt-badges" aria-pressed="false" aria-label="성향 배지">배지</button><button id="bt-hint" aria-pressed="false" aria-label="코치 힌트">힌트</button></div>
+    <button id="bt-badges" aria-pressed="false" aria-label="성향 배지">배지</button><button id="bt-hint" aria-pressed="false" aria-label="코치 힌트">힌트</button><button id="sng-hands" aria-label="이번 판 핸드 기록" hidden>🃏</button></div>
   <div id="mode-menu" hidden>
     <button id="mode-cash"><strong>스팟 연습</strong><span>매 핸드 100bb로 다시 시작, 프리플랍 채점</span></button>
     <button id="mode-ring"><strong>링게임</strong><span>스택이 이어지는 6-Max 풀핸드</span></button>
@@ -437,6 +462,16 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .slots button:nth-of-type(3){grid-column:4}.slots button:nth-of-type(4){grid-column:5}.slots button:nth-of-type(5){grid-column:6}.slots button:nth-of-type(6){grid-column:7}.slots button:nth-of-type(7){grid-column:8}
 .slots button.full{box-shadow:none}
 .slots .card{height:100%;width:100%;aspect-ratio:auto;border-radius:8px;box-shadow:0 3px 0 #0b080d}
+/* 내 행동 평가: 봇 대전에서 끝난 핸드를 분석 창으로 열었을 때만 */
+#lab-acts{margin-bottom:14px;padding:12px 14px 4px}
+#lab-body #lab-acts h2{font-size:17px}
+#lab-acts ol{list-style:none;margin:4px 0 0;padding:0}
+#lab-acts li{padding:10px 0}#lab-acts li+li{border-top:1px solid var(--line)}
+#lab-acts .do{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:16px;font-weight:700;line-height:1.35}
+#lab-acts .do span{display:flex;align-items:center;gap:6px;flex:none;font-size:15px}
+#lab-acts .do .none{color:var(--dim);font-weight:500;font-style:normal}
+#lab-body #lab-acts .basis{padding:8px 0;border-top:1px solid var(--line)}
+#lab-acts p{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--dim);word-break:keep-all}
 #lab-body{flex:1;overflow-y:auto;min-height:0;padding-bottom:12px}
 #lab-body h2{font-size:22px;line-height:1.3;word-break:keep-all}
 #lab-body .sub{color:var(--dim);font-size:15px;word-break:keep-all}
@@ -552,6 +587,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   <div class="note-tabs three" id="lab-tabs" role="group" aria-label="분석기 보기"><button data-lab-tab="hand">핸드 분석</button><button data-lab-tab="range">레인지 vs 레인지</button><button data-lab-tab="text">텍스트 불러오기</button></div>
   <div class="slots" id="lab-slots"></div>
   <div id="lab-body">
+    <section class="box" id="lab-acts" aria-labelledby="lab-acts-title" hidden></section>
     <p id="lab-import" role="status" hidden></p>
     <div id="lab-empty"><h2></h2><p class="sub"></p></div>
     <div id="lab-pre" hidden>
@@ -3227,9 +3263,13 @@ const PlayGrade = (() => {
     return wrong("raiseMore");
   }
   /** 체크 또는 벳: 상대가 한 명이고, 내가 플랍 전 마지막 레이저이거나 상대가 체크했을 때만 드릴의 채점표를 쓴다. */
-  function betting({ hole, board, pot, size, ip }) {
+  function chartFor({ hole, board, pot, size, ip }) {
     const flop = board.length === 3, q = flop ? Flop.describe({ ip, pot }, hole, board) : TurnRiver.describe({ mode: "bet", street: board.length === 4 ? "turn" : "river", ip, pot, hole, board });
-    const { best, ok } = (flop ? Flop : TurnRiver).strategy(q), act = !size ? "check" : size / pot <= 0.5 ? "bet33" : "bet75";
+    const { best, ok } = (flop ? Flop : TurnRiver).strategy(q);
+    return { q, best, ok, act: !size ? "check" : size / pot <= 0.5 ? "bet33" : "bet75" };
+  }
+  function betting(x) {
+    const { q, best, ok, act } = chartFor(x), size = x.size;
     if (best.includes(act)) return { grade: "good" };
     if (ok.includes(act)) return { grade: "okay" };
     const bets = best.some(b => b !== "check"), type = !size ? "raiseLess" : bets ? "sizing" : "raiseMore";
@@ -3246,7 +3286,7 @@ const PlayGrade = (() => {
     const hole = PostNotes.cards(n.hand), board = PostNotes.cards(n.board), q = n.street === "flop" ? Flop.describe({ ip: n.ip, pot: n.pot }, hole, board) : TurnRiver.describe({ mode: "bet", street: n.street, ip: n.ip, pot: n.pot, hole, board });
     return (n.street === "flop" ? Flop : TurnRiver).strategy(q).best.some(b => b !== "check") ? "sizing" : "raiseMore";
   }
-  return { TYPES, preflop, facing, betting, ofNote };
+  return { TYPES, preflop, facing, betting, chartFor, ofNote };
 })();
 </script>
 
@@ -3764,7 +3804,7 @@ const Backup = (() => {
   const BT_DEALER = [[30, 95], [25, 74], [7, 41], [35, 8], [93, 41], [75, 74]];
   const ACT_KO = { fold: "폴드", check: "체크", call: "콜", bet: "벳", raise: "레이즈" };
   /* 칩 → bb. 싯앤고는 블라인드가 오르므로 늘 "지금 블라인드" 기준으로 보여준다. */
-  const inBB = c => Math.round(c / (bt.g?.bb || Game.BB) * 10) / 10;
+  const inBB = c => c < 0 ? -inBB(-c) : Math.round(c / (bt.g?.bb || Game.BB) * 10) / 10; // 손실도 이익과 같은 방향으로 반올림한다
   const stackText = c => c > 0 && !inBB(c) ? "&lt;0.1" : inBB(c); // 칩이 조금이라도 남았으면 0으로 보이지 않게 한다
   const bbs = c => inBB(c) + "bb";
   const netText = c => (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) / Game.BB + "bb"; // 캐시 누적 손익 (1bb = 10칩 고정)
@@ -3795,7 +3835,7 @@ const Backup = (() => {
   function schedule() {
     clearTimeout(bt.timer);
     const g = bt.g;
-    if (state.tab !== "battle" || !g || g.over || g.toAct === HERO || !$("report").hidden || labOver) return;
+    if (state.tab !== "battle" || !g || g.over || g.toAct === HERO || !$("report").hidden || labOver || history.sng) return;
     const gone = g.players[HERO].folded;
     bt.timer = setTimeout(() => { stepBots(); renderBattle(); schedule(); }, gone ? PACE.away : g.toAct === null ? PACE.street : PACE.bot);
   }
@@ -3903,6 +3943,7 @@ const Backup = (() => {
     $("stat-b").innerHTML = sng ? `레벨 <b>${bt.level?.no || 1}</b>` : `핸드 <b id="bt-hands">${ring ? Ring.hands : Store.battle.hands}</b>`;
     $("stat-b").hidden = sng && !bt.g;
     $("sng-new").hidden = !sng || !Sng.game;
+    $("sng-hands").hidden = !sng;
     $("bt-badges").setAttribute("aria-pressed", Store.battle.badges);
     $("bt-hint").setAttribute("aria-pressed", Store.battle.hint);
   }
@@ -3954,19 +3995,68 @@ const Backup = (() => {
   const chipBB = c => `${c > 0 ? "+" : c < 0 ? "−" : ""}${Math.abs(Math.round(c / Game.BB * 10) / 10)}bb`; // 시작 블라인드 기준
   const mini = str => (str.match(/../g) || []).map(x => `<span class="mc ${x[1]}">${x[0] === "T" ? "10" : x[0]}<svg><use href="#suit-${x[1]}"/></svg></span>`).join("");
 
-  /** 내 결정 하나를 채점할 수 있으면 채점한다 */
+  /** 내 결정 하나를 채점할 수 있으면 채점한다. 시뮬레이션이 섞이므로 한 번 매긴 결과를 그대로 다시 써서 분석 창과 세션 분석이 어긋나지 않게 한다. */
+  const gradeMemo = new WeakMap();
   function gradeEntry(g, e) {
+    if (!gradeMemo.has(e)) gradeMemo.set(e, gradeNow(g, e));
+    return gradeMemo.get(e);
+  }
+  /** 벳을 마주하지 않은 결정을 드릴 채점표로 볼 수 있으면 그 입력값, 아니면 null */
+  function bettingScene(g, e) {
+    if (e.foes !== 1) return null;
+    const before = g.log.slice(0, g.log.indexOf(e)), foe = g.players.find(p => p.seat !== HERO && !p.gone && !before.some(a => a.seat === p.seat && a.type === "fold")), ip = Game.inPosition(g, g.players[HERO].pos, foe.pos);
+    return ip || g.preflopAggressor === HERO ? { hole: g.players[HERO].hole, board: e.board, pot: inBB(e.pot), size: e.type === "bet" ? inBB(e.to) : 0, ip } : null;
+  }
+  function gradeNow(g, e) {
     const hole = g.players[HERO].hole, act = e.type === "fold" ? "fold" : ["bet", "raise"].includes(e.type) ? "raise" : "call", index = g.log.indexOf(e), before = g.log.slice(0, index);
     let x = null;
     if (e.street === "preflop") x = e.spotId ? PlayGrade.preflop(e.spotId, Engine.normalizeHand(...hole), act) : null;
     else if (e.toCall && e.aggressor !== null) {
       const sc = sceneOf(g, entryTarget(g, e)), last = before.findLast(a => a.seat === e.aggressor && ["bet", "raise"].includes(a.type));
       x = PlayGrade.facing({ act, hole, board: e.board, pot: sc.pot, bet: sc.bet, foes: sc.foes, foe: sc.foe, range: sc.range, canRaise: !e.allin && !last?.allin });
-    } else if (e.foes === 1) {
-      const foe = g.players.find(p => p.seat !== HERO && !p.gone && !before.some(a => a.seat === p.seat && a.type === "fold")), ip = Game.inPosition(g, g.players[HERO].pos, foe.pos);
-      if (ip || g.preflopAggressor === HERO) x = PlayGrade.betting({ hole, board: e.board, pot: inBB(e.pot), size: e.type === "bet" ? inBB(e.to) : 0, ip });
+    } else {
+      const scene = bettingScene(g, e);
+      if (scene) x = PlayGrade.betting(scene);
     }
     return { street: e.street, act: e.type, to: e.to ? inBB(e.to) : 0, grade: null, ...x };
+  }
+
+  /* 내 행동 평가: 끝난 핸드의 내 결정을 순서대로. 평가는 gradeEntry, 이유는 그 평가가 쓴 기준을 한 줄로 옮긴 것이다. */
+  const BET_KO = { check: "체크", bet33: "33% 벳", bet75: "75% 벳" };
+  function whyGrade(g, e, x) {
+    const pct = v => Math.round(v * 100) + "%", act = e.type;
+    if (e.street === "preflop") {
+      if (!x.grade) {
+        const whole = g.players.every(p => !p.gone), deep = g.start[HERO] >= 80 * g.bb && g.start[HERO] <= 150 * g.bb;
+        if (!whole || !deep) return "레인지 표는 6명이 모두 있고 내 스택이 80~150bb일 때만 쓴다.";
+        if (e.spotId) return "레인지 표에 없는 액션이다.";
+        const before = g.log.slice(0, g.log.indexOf(e));
+        if (before.some(a => a.seat === HERO && a.type === "raise")) return "상대 3벳이 크거나 콜이 섞여 레인지 표에 없는 상황이다.";
+        return Game.whyUngraded({ ...g, log: before }) || "레인지 표에 없는 상황이라 채점하지 않았다.";
+      }
+      const spot = Ranges.byId[e.spotId], hand = Engine.normalizeHand(...g.players[HERO].hole), mine = act === "fold" ? "fold" : act === "raise" ? "raise" : "call", res = Engine.grade(spot.table[hand], mine), best = res.best[0];
+      return `${hand}, ${spotName(spot)} 레인지 기준 ${res.verdict}. 최선은 ${actName(spot, best)} ${spot.table[hand][best]}%.`;
+    }
+    if (x.eq !== undefined) {
+      const gap = x.eq - x.need, near = Math.abs(gap) < 0.03, good = x.grade === "good", bad = x.grade === "slip" || x.grade === "miss";
+      const say = act === "fold" ? (bad ? "콜할 만큼 높아 접기 아깝다" : near ? "거의 같아 접어도 된다" : "모자라니 접는 게 맞다")
+        : act === "call" ? (bad ? "콜하기에 모자라다" : near ? "거의 같아 콜해도 된다" : gap < 0 ? "조금 모자라지만 드로우가 있다" : good ? "콜하기에 충분하다" : "크게 앞서 레이즈가 더 낫다")
+        : good ? "앞서 있어 밸류 레이즈다" : bad ? "레이즈하기에 모자라다" : gap > -0.03 ? "콜은 되지만 레이즈할 만큼 앞서지는 않다" : "모자라지만 드로우가 있다";
+      return `필요 에퀴티 ${pct(x.need)}, 추정 ${pct(x.eq)}. ${say}.`;
+    }
+    if (x.grade) {
+      const scene = bettingScene(g, e), { best } = PlayGrade.chartFor(scene), mine = scene.size ? `, 내 벳은 팟의 ${pct(scene.size / scene.pot)}` : "";
+      return `${e.strength}${mine}. 드릴 채점표의 최선은 ${best.map(b => BET_KO[b]).join("이나 ")}${x.grade === "okay" ? ". 이 선택도 괜찮다" : ""}.`;
+    }
+    return e.toCall ? "상대 레인지에 남는 핸드가 없어 에퀴티를 낼 수 없다." : e.foes > 1 ? "상대가 둘 이상이라 드릴 채점표를 쓸 수 없다." : "플랍 전 레이저가 아니고 먼저 행동하는 자리라 채점표가 없다.";
+  }
+  function renderMyActs() {
+    const g = bt.g, mine = labOver && g?.over && !lab.imported ? g.log.filter(e => e.seat === HERO) : [], el = $("lab-acts");
+    el.hidden = !mine.length;
+    el.innerHTML = !mine.length ? "" : `<h2 id="lab-acts-title">내 행동 평가</h2><ol>${mine.map(e => {
+      const x = gradeEntry(g, e), [name, sign] = GRADE_KO[x.grade] || [];
+      return `<li><div class="do">${Game.STREET_KO[e.street]} ${actText(e)}<span>${name ? `<i class="mk ${x.grade}" aria-hidden="true">${sign}</i>${name}` : `<em class="none">채점 제외</em>`}</span></div><p>${whyGrade(g, e, x)}</p></li>`;
+    }).join("")}</ol>${bt.leaks.length ? `<p class="basis">추정 에퀴티는 상대 성향까지 반영한 값이라 결과 화면의 "EV 손실 주의" 숫자와 다를 수 있다.</p>` : ""}`;
   }
   function logSession(g, sngGame) {
     const mode = bt.mode, cast = bt.names.slice(1).map((name, i) => ({ name, style: bt.styles[i + 1] })), me = g.players[HERO], text = cards => cards.map(c => c.r + c.s).join("");
@@ -3986,7 +4076,7 @@ const Backup = (() => {
     else if (mode === "ring" && !Ring.canDeal()) endRingSession(by);
     else return;
     clearTimeout(rep.timer); // 마지막 카드를 볼 시간을 준 뒤 결과를 연다
-    rep.timer = setTimeout(() => { if (state.tab === "battle" && bt.mode === mode && bt.g === g && $("report").hidden && !labOver) openReport("result", mode); }, 1800);
+    rep.timer = setTimeout(() => { if (state.tab === "battle" && bt.mode === mode && bt.g === g && $("report").hidden && !labOver && !history.sng) openReport("result", mode); }, 1800);
   }
   function endSng(over, stacks, by) {
     const s = Sessions.cur("sng"), outs = Array.isArray(s?.outs) ? s.outs : [];
@@ -4177,9 +4267,27 @@ const Backup = (() => {
     const rows = flowRows(g, "나", seat => seat === HERO ? "나" : `${g.players[seat].pos} ${bt.names[seat]}`);
     RingLog.add({ at: Date.now(), hand: text(g.players[HERO].hole), pos: g.players[HERO].pos, board: text(g.board), net: inBB(g.result.net[HERO]), rows, snap });
   }
-  const history = { at: null, text: "", manual: false }; // at = 열어 둔 핸드의 시각, 목록이면 null
+  const history = { at: null, text: "", manual: false, sng: false }; // at = 열어 둔 핸드의 시각, 목록이면 null. sng = 싯앤고 이번 판의 핸드 목록을 보는 중
   const netHTML = x => `<b class="hand-net ${x > 0 ? "plus" : x < 0 ? "minus" : ""}">${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}bb</b>`;
   const timeText = at => new Date(at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  /** 싯앤고 이번 판에서 끝난 핸드를 첫 핸드부터. 판이 막 끝났으면 그 판을 보여준다. */
+  function renderSngHands() {
+    const s = Sessions.cur("sng") || (bt.over ? Sessions.last("sng") : null), hands = s?.hands || [];
+    const net = x => `<b class="hand-net ${x > 0 ? "plus" : x < 0 ? "minus" : "zero"}">${x > 0 ? "+" : x < 0 ? "-" : ""}${Math.abs(x)}BB</b>`;
+    $("history").innerHTML = `<div class="top"><h2>이번 판 핸드 ${hands.length}개</h2><button data-close>닫기</button></div>
+      ${s && hands.length < s.count ? `<p class="msg">${s.count}핸드 중 기록이 남은 핸드만 보여준다.</p>` : ""}
+      ${hands.length ? `<ul class="past sng">${hands.map(h => `<li><span class="no">#${h.no}</span><span class="mcs">${mini(h.hand)}</span><span class="posn">${h.pos}</span>${h.board ? `<span class="mcs brd">${mini(h.board)}</span>` : `<span class="zero">--</span>`}${net(h.net)}</li>`).join("")}</ul>` : `<p class="msg">아직 끝난 핸드가 없다. 핸드가 끝날 때마다 여기에 쌓인다.</p>`}`;
+  }
+  /** 보는 동안 게임은 멈춘다. 닫으면 closeHistory가 이어 간다. */
+  function openSngHands() {
+    closeMenu();
+    clearTimeout(bt.timer);
+    history.sng = true;
+    $("history").setAttribute("aria-label", "이번 판 핸드 기록");
+    $("history").hidden = false;
+    renderSngHands();
+    $("history").scrollTop = 0;
+  }
   function renderHistory() {
     const x = history.at === null ? null : RingLog.list.find(h => h.at === history.at);
     $("history").innerHTML = x
@@ -4192,7 +4300,14 @@ const Backup = (() => {
         ${RingLog.list.length ? `<ul class="past">${RingLog.list.map(h => `<li><button data-hand="${h.at}"><span class="suits">${suitText(h.hand)}</span><span>${h.board ? `<span class="suits">${suitText(h.board)}</span>` : "플랍 전 종료"}<small>${HTML(h.pos)}, ${timeText(h.at)}</small></span>${netHTML(h.net)}</button></li>`).join("")}</ul>` : `<p class="msg">링게임에서 핸드를 끝내면 최근 ${RingLog.MAX}개까지 여기에 남는다.</p>`}`;
   }
   function openHistory() { closeMenu(); Object.assign(history, { at: null, text: "", manual: false }); $("history").hidden = false; renderHistory(); $("history").scrollTop = 0; }
-  function closeHistory() { $("history").hidden = true; }
+  function closeHistory() {
+    $("history").hidden = true;
+    if (!history.sng) return;
+    history.sng = false;
+    $("history").setAttribute("aria-label", "최근 핸드");
+    bt.turnAt = performance.now(); // 닫는 손가락이 아래 버튼까지 누르지 않게 한다
+    schedule();
+  }
   async function copyHand() {
     const text = RingLog.toText(RingLog.list.find(h => h.at === history.at));
     let done = false;
@@ -4229,12 +4344,44 @@ const Backup = (() => {
     $("bt-table").innerHTML = `<div class="felt"></div><div class="lobby"><b>봇 싯앤고</b><span>${played ? `${played}번 참가, ${won}번 우승` : "6명 중 최후의 1인"}</span></div>`;
     $("bt-panel").innerHTML = `<div class="ask"><h2>100bb씩 들고 시작한다</h2><p>칩을 모두 잃으면 탈락이다. 10핸드마다 블라인드가 올라, 금액은 늘 그때의 bb로 표시된다.</p></div><div class="go-row">${Sessions.last("sng") ? `<button data-result>지난 게임<br>결과</button>` : ""}<button class="next" data-newgame>새 게임 시작</button></div>`;
   }
+  /* 칩 그림. 금액은 화면에 보이는 bb 기준이고 게임 진행에는 쓰지 않는다. */
+  const chipsHTML = n => `<span class="coins" aria-hidden="true">${"<i></i>".repeat(n)}</span>`;
+  const betChips = bb => bb < 1 ? 1 : bb < 3 ? 2 : bb < 10 ? 3 : bb < 30 ? 4 : 5;
+  const POT_PILES = [[3, [1]], [6, [2]], [12, [3]], [25, [3, 2]], [50, [4, 3]], [100, [4, 3, 2]], [200, [5, 4, 3]], [Infinity, [5, 5, 4]]];
+  const pileHTML = bb => bb > 0 ? `<span class="pile" aria-hidden="true">${POT_PILES.find(([max]) => bb < max)[1].map(chipsHTML).join("")}</span>` : "";
+  let chipView = { g: null, street: null, bets: [], pot: 0 }; // 직전에 그린 칩
+  /** 다시 그리기 전, 놓여 있던 베팅 칩의 자리 */
+  const chipSpots = () => { const t = $("bt-table").getBoundingClientRect(); return [...$("bt-table").querySelectorAll(".bet .coins")].map(el => { const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2 - t.left, y: b.top + b.height / 2 - t.top, html: el.outerHTML, big: !!el.closest(".big") }; }); };
+  /** 새로 낸 칩은 좌석에서 날아오고, 거둔 칩은 팟으로 모인다. 직전 화면과 달라진 것만 움직인다. */
+  function moveChips(g, spots) {
+    const table = $("bt-table"), same = chipView.g === g, old = same ? chipView : { street: g.street, bets: [], pot: 0 }, box = table.getBoundingClientRect();
+    chipView = { g, street: g.street, bets: g.over ? [] : g.players.map(p => p.bet), pot: Game.pot(g) };
+    if (!box.width) return;
+    const mid = el => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2 - box.left, b.top + b.height / 2 - box.top]; };
+    for (const el of table.querySelectorAll(".bet[data-seat]")) {
+      const i = +el.dataset.seat, chips = el.querySelector(".coins");
+      if (!chips || old.street === g.street && g.players[i].bet <= (old.bets[i] || 0)) continue;
+      const [x, y] = mid(chips);
+      el.style.setProperty("--dx", `${Math.round(SEATS[i][0] / 100 * box.width - x)}px`);
+      el.style.setProperty("--dy", `${Math.round(SEATS[i][1] / 100 * box.height - y)}px`);
+      el.classList.add("in");
+    }
+    const pile = table.querySelector(".pile");
+    if (!pile || !same) return;
+    const gathered = old.bets.some(b => b) && (g.over || old.street !== g.street);
+    if (gathered) {
+      const [px, py] = mid(pile);
+      for (const s of spots) table.querySelector(".felt").insertAdjacentHTML("afterend", /* 카드와 글자 아래로 지나간다 */ `<div class="fly ${s.big ? "big" : ""}" style="left:${s.x.toFixed(1)}px;top:${s.y.toFixed(1)}px;--dx:${Math.round(px - s.x)}px;--dy:${Math.round(py - s.y)}px" aria-hidden="true">${s.html}</div>`);
+    }
+    if (gathered || chipView.pot > old.pot) pile.classList.add("grow");
+  }
   function renderBattle() {
     const g = bt.g, showBadge = Store.battle.badges;
     renderBattleBar();
     if (!g) return renderLobby();
+    const spots = chipView.g === g ? chipSpots() : [];
     const res = g.result;
-    let html = `<div class="felt"></div>${battleNumbers(g)}<div class="board">${Array.from({ length: 5 }, (_, i) =>
+    let html = `<div class="felt"></div>${battleNumbers(g).replace('<div class="pot">', x => x + pileHTML(inBB(Game.pot(g))))}<div class="board">${Array.from({ length: 5 }, (_, i) =>
       g.board[i] ? cardHTML(g.board[i]).replace('class="card', `class="${i >= bt.boardSeen ? "new " : ""}card`) : `<div class="slot"></div>`).join("")}</div>`;
     g.players.forEach((p, i) => {
       const me = i === HERO, won = res?.winners.includes(i);
@@ -4243,7 +4390,7 @@ const Backup = (() => {
       const cards = !me && res?.showdown && !p.folded ? `<div class="mini ${["", "", "outl", "side", "outr", ""][i]}">${p.hole.map(cardHTML).join("")}</div>` : "";
       // 이름이 있으면 이름표가 길어지므로 내 베팅과 딜러 버튼은 이름표 양 끝에 붙인다
       const named = me && !!myName();
-      const bet = !g.over && (p.bet || p.last === "check") ? `<div class="bet ${p.last === "raise" || p.last === "bet" ? "big" : ""}" ${named ? "" : `style="${at(BT_BETS[i])}"`}>${p.bet ? `<i></i>${inBB(p.bet)}` : "체크"}</div>` : "";
+      const bet = !g.over && (p.bet || p.last === "check") ? `<div class="bet ${p.last === "raise" || p.last === "bet" ? "big" : ""}" data-seat="${i}" ${named ? "" : `style="${at(BT_BETS[i])}"`}>${p.bet ? `${chipsHTML(betChips(inBB(p.bet)))}${inBB(p.bet)}` : "체크"}</div>` : "";
       const dealer = i === g.button ? `<div class="btn-d" ${named ? "" : `style="${at(BT_DEALER[i])}"`} aria-label="딜러 버튼">D</div>` : "";
       html += `<div class="seat ${cls}" style="${at(SEATS[i])}">${me ? `${myName() && `<b>${myName()}</b> `}<b class="pos">${p.pos}</b> · ${bt.mode === "sng" && g.over && !p.stack ? "탈락" : stackText(p.stack)}${named ? bet + dealer : ""}` : `<span class="${bt.names[i].length > 4 ? "long" : ""}">${bt.names[i]}</span>${bt.mode === "ring" ? `<i class="ava" aria-hidden="true">${bt.cast[i].avatar}</i>` : ""}<small><b class="pos">${p.pos || ""}</b> ${line}</small>${p.folded && !p.gone ? `<i class="fold-tag">폴드</i>` : ""}${showBadge && !p.gone ? `<span class="badge ${bt.styles[i]}">${bt.styles[i]}</span>` : ""}`}${cards}</div>`;
       if (!named) html += bet + dealer;
@@ -4260,6 +4407,7 @@ const Backup = (() => {
     bt.boardSeen = g.board.length;
     renderHint();
     g.over ? renderReview() : renderTurn();
+    moveChips(g, spots); // 아래 패널까지 그려 테이블 크기가 정해진 뒤에 잰다
   }
 
   function renderHint() {
@@ -4364,7 +4512,7 @@ const Backup = (() => {
     $("lab-foe").value = range;
     linkRange(board, range, mine);
     showLab(over);
-    runEquity();
+    runEquity($("lab-acts").hidden); // 내 행동 평가가 있으면 맨 위에서 시작한다
   }
   /** 장면 t(analysisTarget 형식) → battleToLab에 넘길 값. 분석 탭의 팟은 상대가 벳하기 전 금액이다. */
   function sceneOf(g, t) {
@@ -4380,7 +4528,7 @@ const Backup = (() => {
     if (!g || (!g.over && g.toAct !== HERO)) return;
     const t = entry ? entryTarget(g, entry) : analysisTarget(g);
     if (t.board.length >= 3) return battleToLab(sceneOf(g, t), true);
-    Object.assign(lab, { hand: [...g.players[HERO].hole], board: [], open: true, tab: "hand", imported: "" });
+    Object.assign(lab, { hand: [...g.players[HERO].hole], board: [], open: !g.over, tab: "hand", imported: "" });
     if (t.spot) $("lab-spot").value = t.spot.id;
     showLab(true);
   }
@@ -4441,6 +4589,7 @@ const Backup = (() => {
   $("ring-tools").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (b) shuffleRing(b.dataset.kind); });
   $("ring-shuffle").addEventListener("click", () => shuffleRing());
   $("ring-history").addEventListener("click", openHistory);
+  $("sng-hands").addEventListener("click", openSngHands);
   $("menu-result").addEventListener("click", () => { closeMenu(); openReport("result", bt.mode); });
   $("ring-finish").addEventListener("click", () => { closeMenu(); if (endRingSession()) openReport("result", "ring"); });
   $("history").addEventListener("click", e => {
@@ -4542,6 +4691,7 @@ const Backup = (() => {
     $("lab-slots").innerHTML = `<span>내 핸드</span><span>보드</span>` + Array.from({ length: 7 }, (_, i) =>
       slotHTML(i < 2 ? hand[i] : board[i - 2], i, i === now, `${i < 2 ? "내 핸드" : "보드"} ${i < 2 ? i + 1 : i - 1}번`)).join("");
     showLabTab();
+    renderMyActs();
     $("lab-import").hidden = !lab.imported;
     $("lab-import").textContent = lab.imported;
 
