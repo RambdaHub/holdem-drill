@@ -377,6 +377,9 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #history .pair button{min-height:50px;border-radius:14px;background:var(--felt);font-size:16px;font-weight:600}
 #history .pair.one{grid-template-columns:1fr}
 .sng-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0 12px}.sng-head .hand-net{margin-left:auto;font-size:20px}
+.shown{list-style:none;margin:0 0 12px;padding:4px 10px;border-radius:12px;background:#30263a}.shown li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;min-height:42px;font-size:15px}.shown li+li{border-top:1px solid var(--line)}
+.shown .rival{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.shown .rival i{margin-right:6px;font-style:normal;font-size:13px;font-weight:700;color:var(--mix)}.shown .made{position:static;text-align:right;font-size:14px;line-height:1.3;color:var(--dim);word-break:keep-all}.shown .made.win{font-weight:700;color:#fbbf24}#history .shown-none{margin:0 0 12px}
+.hand-story{margin-top:12px;padding:11px 13px 12px;border-radius:12px;background:#30263a}.hand-story h3{margin:0 0 3px;font-size:14px;font-weight:600;color:var(--mix)}.hand-story p{font-size:15px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .sng-acts{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .sng-acts li{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:48px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.35}
 .sng-acts .when{font-size:14px;color:var(--dim);white-space:nowrap}.sng-acts small{display:block;letter-spacing:-.02em;font-size:14px;color:var(--dim);word-break:keep-all}.sng-acts .mark{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;font-weight:600}
@@ -3464,6 +3467,9 @@ const Sessions = (() => {
   const okAct = a => isObject(a) && STREETS.includes(a.street) && typeof a.act === "string" && (a.grade === null || GRADES.includes(a.grade));
   const okSnap = x => x === null || isObject(x) && isCards(x.board, [3, 4, 5]) && [x.pot, x.bet, x.stack, x.foes].every(isNum) && (x.foe === null || Object.hasOwn(Bots.STYLES, x.foe)) && [x.range, x.mine].every(id => Ranges.opponents.some(o => o.id === id));
   const okHand = h => isObject(h) && isNum(h.no) && isNum(h.net) && isNum(h.chips) && isCards(h.hand, [2]) && isCards(h.board, [0, 3, 4, 5]) && Engine.POSITIONS.includes(h.pos) && Array.isArray(h.acts) && h.acts.every(okAct) && okSnap(h.snap);
+  /* shown(없을 수도 있다) = 쇼다운에서 공개된 상대 패 [{ name, pos, cards, handName, winner }]. []면 쇼다운 없이 끝난 핸드, 필드가 없으면 이 기록이 생기기 전의 핸드다. */
+  const okShown = x => Array.isArray(x) && x.every(p => isObject(p) && typeof p.name === "string" && Engine.POSITIONS.includes(p.pos) && isCards(p.cards, [2]) && typeof p.handName === "string" && typeof p.winner === "boolean");
+  const tidy = h => { if (h.shown === undefined || okShown(h.shown)) return h; const { shown, ...rest } = h; return rest; }; // 상대 패만 깨졌으면 핸드는 살린다
   const okEnd = e => e === null || isObject(e) && isNum(e.rank) && isNum(e.of) && isNum(e.chips) && Array.isArray(e.status) && e.status.every(x => isObject(x) && isNum(x.seat));
   const okGame = g => isObject(g) && MODES.includes(g.mode) && isNum(g.count) && Array.isArray(g.cast) && g.cast.every(c => isObject(c) && typeof c.name === "string" && Object.hasOwn(Bots.STYLES, c.style)) && Array.isArray(g.hands) && okEnd(g.end ?? null);
   const okPast = p => isObject(p) && MODES.includes(p.mode) && [p.at, p.hands, p.good, p.total].every(isNum) && isObject(p.streets) && isObject(p.types);
@@ -3471,7 +3477,7 @@ const Sessions = (() => {
   try {
     const old = JSON.parse(localStorage.getItem(KEY));
     if (isObject(old)) {
-      for (const slot of ["cur", "last"]) for (const m of MODES) { const g = old[slot]?.[m]; if (okGame(g)) data[slot][m] = { ...g, end: g.end ?? null, hands: g.hands.filter(okHand) }; }
+      for (const slot of ["cur", "last"]) for (const m of MODES) { const g = old[slot]?.[m]; if (okGame(g)) data[slot][m] = { ...g, end: g.end ?? null, hands: g.hands.filter(okHand).map(tidy) }; }
       if (Array.isArray(old.past)) data.past = old.past.filter(okPast).slice(-PAST);
       if (Array.isArray(old.drill)) data.drill = old.drill.filter(d => isObject(d) && isNum(d.ok) && isNum(d.total) && d.total > 0).slice(-BLOCKS);
     }
@@ -3533,7 +3539,7 @@ const Sessions = (() => {
     return { streets, types };
   }
   /** 저장된 판 하나를 검사해 쓸 수 있는 모양으로. 쓸 수 없으면 null */
-  const valid = g => okGame(g) && g.end && okEnd(g.end) ? { ...g, hands: g.hands.filter(okHand) } : null;
+  const valid = g => okGame(g) && g.end && okEnd(g.end) ? { ...g, hands: g.hands.filter(okHand).map(tidy) } : null;
   return { STREETS, GRADES, valid, begin, add, finish, tally, habits, drill, total, cur: m => data.cur[m], last: m => data.last[m], get past() { return data.past; }, get drills() { return data.drill; } };
 })();
 </script>
@@ -3559,8 +3565,8 @@ const SngLog = (() => {
     return out;
   }
   const spread = (row, keys) => Object.fromEntries(row.flatMap((v, i) => Array.isArray(v) && !v.length ? [] : [[keys[i], full(v)]]));
-  const packHand = h => { const row = [squeeze(h, HAND), h.acts.map(a => squeeze(a, ACT)), h.snap ? squeeze(h.snap, SNAP) : 0]; return same(openHand(row), h) ? row : h; };
-  const openHand = x => Array.isArray(x) ? { ...spread(x[0], HAND), acts: x[1].map(a => spread(a, ACT)), snap: x[2] ? spread(x[2], SNAP) : null } : x;
+  const packHand = h => { const row = [squeeze(h, HAND), h.acts.map(a => squeeze(a, ACT)), h.snap ? squeeze(h.snap, SNAP) : 0]; if (h.shown) row.push(h.shown.map(p => [p.name, p.pos, p.cards, p.handName, p.winner ? 1 : 0])); return same(openHand(row), h) ? row : h; };
+  const openHand = x => Array.isArray(x) ? { ...spread(x[0], HAND), acts: x[1].map(a => spread(a, ACT)), snap: x[2] ? spread(x[2], SNAP) : null, ...(x[3] ? { shown: x[3].map(([name, pos, cards, handName, w]) => ({ name, pos, cards, handName, winner: !!w })) } : {}) } : x;
 
   let data = { games: [] };
   const opened = new Map(); // at → 펼친 판
@@ -4399,6 +4405,8 @@ const Backup = (() => {
       return `<li><div class="do">${Game.STREET_KO[e.street]} ${actText(e)}<span>${name ? `<i class="mk ${x.grade}" aria-hidden="true">${sign}</i>${name}` : `<em class="none">채점 제외</em>`}</span></div><p>${whyGrade(g, e, x)}${x.grade && isEstimate(g, e) ? ` <span class="est">(추정)</span>` : ""}</p></li>`;
     }).join("")}</ol>${bt.leaks.length ? `<p class="basis">추정 에퀴티는 상대 성향까지 반영한 값이라 결과 화면의 "EV 손실 주의" 숫자와 다를 수 있다.</p>` : ""}`;
   }
+  /** 쇼다운에서 공개된 상대 패. 이긴 상대가 먼저다. */
+  const shownOf = g => !g.result.showdown ? [] : g.players.filter(p => p.seat !== HERO && !p.gone && !p.folded).map(p => ({ name: bt.names[p.seat], pos: p.pos, cards: p.hole.map(c => c.r + c.s).join(""), handName: g.result.names[p.seat], winner: g.result.winners.includes(p.seat) })).sort((a, b) => b.winner - a.winner);
   function logSession(g, sngGame) {
     const mode = bt.mode, cast = bt.names.slice(1).map((name, i) => ({ name, style: bt.styles[i + 1] })), me = g.players[HERO], text = cards => cards.map(c => c.r + c.s).join("");
     let s = Sessions.cur(mode);
@@ -4411,7 +4419,7 @@ const Backup = (() => {
     s.sum = (Number.isFinite(s.sum) ? s.sum : 0) + g.result.net[HERO];
     Sessions.add(mode, cast, { hand: text(me.hole), pos: me.pos, board: text(g.board), net: inBB(g.result.net[HERO]), chips: g.result.net[HERO],
       acts: g.log.filter(e => e.seat === HERO).map(e => gradeEntry(g, e)), vol: mine.some(e => ["call", "raise"].includes(e.type)), raised: mine.some(e => e.type === "raise"), chance3: !!chance, three: chance?.type === "raise",
-      snap: snapOf(g, analysisTarget(g)) });
+      snap: snapOf(g, analysisTarget(g)), ...(mode === "sng" ? { shown: shownOf(g) } : {}) });
     const by = g.result.winners.filter(x => x !== HERO).sort((a, b) => g.result.won[b] - g.result.won[a])[0];
     if (mode === "sng" && bt.over) endSng(bt.over, g.players.map(p => p.stack), by);
     else if (mode === "ring" && !Ring.canDeal()) endRingSession(by);
@@ -4715,15 +4723,79 @@ const Backup = (() => {
       ${s && hands.length < s.count ? `<p class="msg">${s.count}핸드 중 기록이 남은 핸드만 보여준다.</p>` : ""}
       ${hands.length ? `<ul class="past sng">${hands.map((h, i) => `<li><button data-sng-hand="${i}" aria-label="${h.no}번 핸드 ${h.hand}, ${h.pos}, ${h.net}bb, 자세히 보기"><span class="no">#${h.no}</span><span class="mcs">${mini(h.hand)}</span><span class="posn">${h.pos}</span>${h.board ? `<span class="mcs brd">${mini(h.board)}</span>` : `<span class="zero">--</span>`}${netBB(h.net)}</button></li>`).reverse().join("")}</ul>` : `<p class="msg">아직 끝난 핸드가 없다. 핸드가 끝날 때마다 여기에 쌓인다.</p>`}`;
   }
+  function shownHTML(h) {
+    if (h.shown?.length) return `<ul class="shown" aria-label="공개된 상대 패">${h.shown.map(p => `<li><span class="rival"><i>${p.pos}</i>${HTML(p.name)}</span><span class="mcs" role="img" aria-label="${p.cards}">${mini(p.cards)}</span><span class="made${p.winner ? " win" : ""}">${HTML(p.handName)}${p.winner ? " (승)" : ""}</span></li>`).join("")}</ul>`;
+    return !h.shown && h.board.length === 10 && !h.acts.some(a => a.act === "fold") ? `<p class="msg shown-none">쇼다운 상대 패 정보 없음</p>` : "";
+  }
+  /* 핸드 하나의 줄글 요약. 저장된 채점(grade, type, eq, need)과 공개된 패의 사실만 쓴다. 여기서 새로 채점하지 않는다. */
+  function handStory(h) {
+    const pct = x => Math.round(x * 100) + "%", bb = x => Math.abs(x) + "bb", eul = x => x + (x.endsWith("트리플") ? "을" : "를"), ga = x => x + (x.endsWith("트리플") ? "이" : "가"), cards = PostNotes.cards(h.hand), board = h.board ? PostNotes.cards(h.board) : [], out = [];
+    const at = { flop: 3, turn: 4, river: 5 }, rate = (hole, n) => Engine.evaluateHand([...hole, ...board.slice(0, n)]);
+    const acts = h.acts, folded = acts.find(a => a.act === "fold"), foes = (h.shown || []).map(p => ({ ...p, who: `${p.pos} ${p.name}`, hole: PostNotes.cards(p.cards) }));
+    // n장까지 깔렸을 때 공개된 상대 중 가장 강했던 사람과 비교. sign > 0이면 내가 앞섰다
+    const versus = n => {
+      const me = rate(cards, n), all = foes.map(p => ({ p, x: rate(p.hole, n) })), top = all.reduce((a, b) => Engine.compareScores(b.x.score, a.x.score) > 0 ? b : a);
+      return { me: me.name, foe: top.x.name, who: top.p.who, sign: Math.sign(Engine.compareScores(me.score, top.x.score)) };
+    };
+    const end = foes.length && board.length === 5 ? versus(5) : null;
+
+    // 1. 흐름과 결과
+    const led = [...new Set(acts.filter(a => ["bet", "raise"].includes(a.act)).map(a => STREET_KO4[a.street]))], bad = acts.some(a => BAD[a.grade]), called = acts.some(a => a.act === "call");
+    const flow = led.length ? `${led.join(", ")}에 ${led.length === 1 && led[0] === STREET_KO4.preflop ? "레이즈로" : "벳으로"} 주도했고, ` : bad ? "" : called ? "주로 콜로 따라갔고, " : acts.some(a => a.act === "check") ? "체크로 팟을 작게 유지했고, " : "";
+    const money = h.net > 0 ? `${bb(h.net)}를 땄어요` : h.net < 0 ? `${bb(h.net)}를 잃었어요` : "손익 없이 끝났어요";
+    if (!acts.length) out.push(end ? `블라인드로 이미 올인이라 결정할 차례가 없었고, 쇼다운에서 ${money}.` : `내 결정 없이 끝나 ${money}.`);
+    else if (folded) out.push(`${acts.length > 1 ? flow : ""}${STREET_KO4[folded.street]}${folded.street === "preflop" ? "에" : "에서"} 폴드해 ${h.net ? money : "잃은 칩이 없어요"}.`);
+    else if (end) out.push(`${flow}쇼다운에서 ${end.sign > 0 ? `${end.me}로 이겨` : end.sign === 0 ? `${end.me}로 비겨` : h.net > 0 ? "메인 팟은 졌지만 사이드 팟을 가져와" : `${end.me}로 져`} ${money}.`);
+    else out.push(`${flow}${h.shown ? "상대가 모두 폴드해" : h.net < 0 ? "쇼다운에서 져" : "끝까지 남아"} ${money}.`);
+
+    // 2. 가장 큰 실수와 이유
+    const wrongs = acts.filter(a => BAD[a.grade]), main = wrongs.reduce((a, b) => !a || BAD[b.grade] > BAD[a.grade] || BAD[b.grade] === BAD[a.grade] && (b.loss || 0) > (a.loss || 0) ? b : a, null);
+    if (main) {
+      const n = at[main.street], size = ["bet", "raise"].includes(main.act) && main.to ? ` ${main.to}bb` : "", hand = n ? rate(cards, n).name : "", gap = Number.isFinite(main.eq) && Number.isFinite(main.need) ? `추정 승률 ${pct(main.eq)}${main.eq < main.need ? `로 필요한 ${pct(main.need)}에 못 미쳐` : `로 필요한 ${pct(main.need)}보다 높아`}` : "";
+      const why = gap ? main.type === "foldMore" ? `${gap} 접기 아까워` : gap
+        : main.type === "sizing" ? "크기가 권장과 맞지 않아"
+        : main.type === "raiseLess" ? (hand === "하이카드" ? "벳으로 압박할 만한 자리를 체크로 넘겨" : n ? `벳할 만한 핸드(${hand})라 소극적이어서` : "레이즈할 만한 핸드라 소극적이어서")
+        : main.type === "raiseMore" ? (n ? `체크가 나은 핸드(${hand})라` : "이 핸드로는 무리라")
+        : main.type === "callMore" ? "너무 느슨해" : main.type === "foldMore" ? "이어 갈 만한 핸드라" : "권장과 달라";
+      const rest = wrongs.filter(a => a !== main).map(a => `${STREET_KO4[a.street]} ${ACT_KO[a.act]}`);
+      out.push(`${STREET_KO4[main.street]} ${ACT_KO[main.act]}${size}는 `.replace(/(콜|벳)는 $/, "$1은 ") + `${why} ${GRADE_KO[main.grade][0]}예요.${rest.length ? ` ${[...new Set(rest)].slice(0, 2).join(", ")}도 아쉬웠어요.` : ""}`);
+    }
+
+    // 3. 공개된 패와 비교
+    if (end && acts.length) {
+      const n = main && at[main.street], x = n ? versus(n) : null;
+      if (folded) out.push(end.sign > 0 ? `끝까지 갔다면 ${end.who}의 ${eul(end.foe)} 이겼겠지만, 폴드는 그때의 정보로 평가해요.` : end.sign < 0 ? `끝까지 갔다면 ${end.who}의 ${end.foe}에 졌을 핸드예요.` : `끝까지 갔다면 상대(${end.who})와 비겼을 핸드예요.`);
+      else if (x && x.sign < 0) {
+        const lead = `이때 상대(${x.who})`, better = { callMore: "폴드", raiseMore: main.act === "bet" ? "체크" : "레이즈를 참는 쪽", sizing: "", raiseLess: "" }[main.type];
+        out.push(`${lead}가 ${x.foe}로 앞서 있${end.sign < 0 && h.net < 0 && better ? `어 ${better}${better === "폴드" || better === "체크" ? "가" : "이"} 나았어요` : end.sign > 0 ? "었고, 그 뒤에 역전했어요" : "었어요"}.`);
+      } else if (x && x.sign > 0) out.push(main.type === "raiseLess" ? `이때 내 ${ga(x.me)} 앞서 있어 벳으로 더 받을 기회였어요.` : `이때 실제로는 내 ${ga(x.me)} 앞섰지만, 채점은 상대가 가질 수 있는 패 전체로 해요.`);
+      else {
+        // 마지막으로 앞뒤가 바뀐 스트리트
+        const signs = [3, 4, 5].map(n => versus(n).sign), k = signs[1] !== signs[2] ? 2 : signs[0] !== signs[1] ? 1 : 0, foe = `상대(${end.who})`, up = end.sign > 0, when = ["플랍", "턴", "리버"][k];
+        out.push(!end.sign ? `${foe}도 똑같은 ${end.foe}였어요.`
+          : end.me === end.foe ? `${foe}도 ${end.foe}였지만 숫자에서 ${up ? "앞섰어요" : "밀렸어요"}.`
+          : !k ? `${foe}${up ? "보다 플랍부터 앞서" : "에게 플랍부터 뒤져"} 있었어요.`
+          : signs[k - 1] ? `${when}에서 ${foe}${up ? "를 역전했어요" : "에게 역전당했어요"}.`
+          : `${when}에서 ${foe}${up ? "보다 앞섰어요" : "에게 밀렸어요"}.`);
+      }
+    }
+
+    // 4. 실수가 없을 때
+    if (!main && acts.length) out.push(!acts.some(a => a.grade) ? "채점 기준이 없는 결정뿐이라 실수인지는 판단하지 않았어요." : h.net < 0 && !folded ? "결과는 아쉽지만 채점된 결정에는 실수가 없었어요." : folded ? `채점된 결정에는 실수가 없었어요.${folded.grade ? " 무리하지 않고 잘 물러났어요." : ""}` : "채점된 결정에는 실수가 없었고, 흐름을 잘 유지했어요.");
+    return out;
+  }
+  const storyText = h => { try { return handStory(h).map(HTML).join(" "); } catch { return "이 핸드는 저장된 기록이 부족해 요약하지 못했어요."; } };
   /** 끝난 핸드 하나. 핸드가 끝날 때 저장한 채점을 그대로 보여준다. */
   function renderSngHand(h) {
     const pct = x => Math.round(x * 100) + "%";
     $("history").innerHTML = `<div class="top"><button data-list>← 목록</button><h2>#${h.no} ${h.pos}</h2><button data-close>닫기</button></div>
       <div class="sng-head"><span class="mcs" role="img" aria-label="내 카드 ${h.hand}">${mini(h.hand)}</span>${h.board ? `<span class="mcs brd" role="img" aria-label="보드 ${h.board}">${mini(h.board)}</span>` : `<span class="zero">플랍 전 종료</span>`}${netBB(h.net)}</div>
+      ${shownHTML(h)}
       ${h.acts.length ? `<ol class="sng-acts">${h.acts.map(a => {
         const [name, sign] = GRADE_KO[a.grade] || [], notes = [Number.isFinite(a.eq) && Number.isFinite(a.need) ? `추정 ${pct(a.eq)} vs 필요 ${pct(a.need)}` : "", ["slip", "miss"].includes(a.grade) && PlayGrade.TYPES[a.type] || ""].filter(Boolean);
         return `<li><span class="when">${STREET_KO4[a.street]}</span><span class="did"><b>${ACT_KO[a.act] || ""}${["bet", "raise"].includes(a.act) && Number.isFinite(a.to) ? ` ${a.to}bb` : ""}</b>${notes.length ? `<small>${notes.join("<br>")}</small>` : ""}</span><span class="mark">${name ? `<i class="mk ${a.grade}" aria-hidden="true">${sign}</i>${name}` : "채점 제외"}</span></li>`;
       }).join("")}</ol>` : `<p class="msg">내가 결정할 차례가 없이 끝난 핸드다.</p>`}
+      <div class="hand-story"><h3>이 핸드 분석</h3><p>${storyText(h)}</p></div>
       <div class="pair one"><button class="go" data-open>분석기로 열기</button></div>
       <p class="msg">${h.snap ? "분석기는 마지막으로 벳을 마주한 장면(없으면 마지막 결정)을 연다." : "플랍 뒤의 결정이 없는 핸드라 프리플랍 화면을 연다. 상대의 액션은 저장되지 않으니 상황은 분석기의 목록에서 고른다."}</p>`;
   }
