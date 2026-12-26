@@ -303,6 +303,9 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #battle{position:relative}
 #bt-mode{background:var(--felt)!important;color:var(--ink)!important;white-space:nowrap}
 @media(max-width:374px){#bt-mode .long{display:none}}
+@media(max-width:374px){#battle .bar #stat-b{margin-left:4px}}
+@media(min-width:375px) and (max-width:389px){#battle .bar:has(#sng-hands:not([hidden]))>span b{letter-spacing:-.04em}}
+@media(max-width:340px){#battle .bar:has(#sng-hands:not([hidden]))>span b{font-size:13px;letter-spacing:-.05em}}
 #bt-mode::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 7px;border:solid;border-width:0 2px 2px 0;rotate:45deg}
 #mode-menu{position:absolute;z-index:6;left:0;right:0;top:52px;padding:10px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 2px #6a4877,0 14px 40px #000c;display:grid;gap:6px;max-height:calc(100% - 60px);overflow-y:auto}
 #mode-menu[hidden]{display:none}
@@ -388,6 +391,8 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .sng-acts .when{font-size:14px;color:var(--dim);white-space:nowrap}.sng-acts small{display:block;letter-spacing:-.02em;font-size:14px;color:var(--dim);word-break:keep-all}.sng-acts .mark{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;font-weight:600}
 @media(max-width:340px){.sng-head{gap:8px}.sng-head .hand-net{font-size:16px}.sng-acts li{grid-template-columns:46px minmax(0,1fr) auto;gap:7px}.sng-acts small{font-size:13px;letter-spacing:-.04em}}
 #history .pair .go{background:var(--ink);color:#1b1320}
+@media(max-width:340px){.past:not(.sng) button{grid-template-columns:56px minmax(0,1fr) auto;column-gap:6px}.past:not(.sng) .suits{font-size:14px;letter-spacing:-.05em;white-space:nowrap}.past:not(.sng) small{font-size:13px;letter-spacing:-.03em;white-space:nowrap}.past:not(.sng) .hand-net{font-size:15px;letter-spacing:-.03em}}
+.past:not(.sng) button>span+span .suits{display:flex;flex-wrap:wrap;column-gap:.18em}
 .past.sng button{display:grid;grid-template-columns:34px 47px 38px minmax(0,1fr) auto;gap:7px;align-items:center;min-height:52px;padding:6px 0;border-bottom:1px solid var(--line)}
 .past.sng li:last-child button{border:0}.past.sng .no{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}.past.sng .hand-net{font-size:16px}
 .past.sng .brd{gap:2px}.past.sng .brd .mc{width:19px;height:27px;font-size:12px;line-height:11px}.past.sng .brd .mc svg{width:9px;height:9px}
@@ -4082,7 +4087,7 @@ const Backup = (() => {
   function schedule() {
     clearTimeout(bt.timer);
     const g = bt.g;
-    if (state.tab !== "battle" || !g || g.over || g.toAct === HERO || !$("report").hidden || labOver || history.sng) return;
+    if (state.tab !== "battle" || !g || g.over || g.toAct === HERO || !$("report").hidden || labOver || history.open) return;
     const gone = g.players[HERO].folded;
     bt.timer = setTimeout(() => { stepBots(); renderBattle(); schedule(); }, gone ? PACE.away : g.toAct === null ? PACE.street : PACE.bot);
   }
@@ -4190,7 +4195,8 @@ const Backup = (() => {
     $("stat-b").innerHTML = sng ? `레벨 <b>${bt.level?.no || 1}</b>` : `핸드 <b id="bt-hands">${ring ? Ring.hands : Store.battle.hands}</b>`;
     $("stat-b").hidden = sng && !bt.g;
     $("sng-new").hidden = !sng || !Sng.game || !bt.g;
-    $("sng-hands").hidden = !sng;
+    $("sng-hands").hidden = !sng && !ring;
+    $("sng-hands").setAttribute("aria-label", ring ? "최근 핸드 기록" : "이번 판 핸드 기록");
     $("bt-badges").setAttribute("aria-pressed", Store.battle.badges);
     $("bt-hint").setAttribute("aria-pressed", Store.battle.hint);
   }
@@ -4434,7 +4440,7 @@ const Backup = (() => {
     clearTimeout(rep.timer);
     // 싯앤고는 저절로 넘어가지 않는다. 마지막 핸드 결과의 "게임 결과 보기"를 눌러야 열린다(rep.due = 아직 결과를 안 연 핸드).
     if (mode === "sng") { rep.due = g; return; }
-    rep.timer = setTimeout(() => { if (state.tab === "battle" && bt.mode === mode && bt.g === g && $("report").hidden && !labOver && !history.sng) openReport("result", mode); }, 1800); // 링게임은 마지막 카드를 볼 시간을 준 뒤 연다
+    rep.timer = setTimeout(() => { if (state.tab === "battle" && bt.mode === mode && bt.g === g && $("report").hidden && !labOver && !history.open) openReport("result", mode); }, 1800); // 링게임은 마지막 카드를 볼 시간을 준 뒤 연다
   }
   function endSng(over, stacks, by) {
     const s = Sessions.cur("sng"), outs = Array.isArray(s?.outs) ? s.outs : [];
@@ -4718,7 +4724,7 @@ const Backup = (() => {
     const rows = flowRows(g, "나", seat => seat === HERO ? "나" : `${g.players[seat].pos} ${bt.names[seat]}`);
     RingLog.add({ at: Date.now(), hand: text(g.players[HERO].hole), pos: g.players[HERO].pos, board: text(g.board), net: inBB(g.result.net[HERO]), rows, snap });
   }
-  const history = { at: null, text: "", manual: false, sng: false, pick: null, scroll: 0 }; // at = 열어 둔 핸드의 시각, 목록이면 null. sng = 싯앤고 이번 판의 핸드 목록을 보는 중, pick = 그 목록에서 열어 둔 핸드의 번호(목록이면 null)
+  const history = { at: null, text: "", manual: false, sng: false, open: false, pick: null, scroll: 0 }; // at = 열어 둔 핸드의 시각, 목록이면 null. open = 기록 창이 떠 있어 게임이 멈춘 상태, sng = 싯앤고 이번 판의 핸드 목록을 보는 중, pick = 그 목록에서 열어 둔 핸드의 번호(목록이면 null)
   const netHTML = x => `<b class="hand-net ${x > 0 ? "plus" : x < 0 ? "minus" : ""}">${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}bb</b>`;
   const timeText = at => new Date(at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   /** 싯앤고 이번 판에서 끝난 핸드를 최신 핸드부터. 저장 순서는 그대로다. 판이 막 끝났으면 그 판을 보여준다. */
@@ -4885,7 +4891,7 @@ const Backup = (() => {
   function openSngHands() {
     closeMenu();
     clearTimeout(bt.timer);
-    Object.assign(history, { sng: true, pick: null, scroll: 0 });
+    Object.assign(history, { sng: true, open: true, pick: null, scroll: 0 });
     $("history").setAttribute("aria-label", "이번 판 핸드 기록");
     $("history").hidden = false;
     renderSngHands();
@@ -4902,11 +4908,11 @@ const Backup = (() => {
       : `<div class="top"><h2>최근 핸드 ${RingLog.list.length}개</h2><button data-close>닫기</button></div>
         ${RingLog.list.length ? `<ul class="past">${RingLog.list.map(h => `<li><button data-hand="${h.at}"><span class="suits">${suitText(h.hand)}</span><span>${h.board ? `<span class="suits">${suitText(h.board)}</span>` : "플랍 전 종료"}<small>${HTML(h.pos)}, ${timeText(h.at)}</small></span>${netHTML(h.net)}</button></li>`).join("")}</ul>` : `<p class="msg">링게임에서 핸드를 끝내면 최근 ${RingLog.MAX}개까지 여기에 남는다.</p>`}`;
   }
-  function openHistory() { closeMenu(); Object.assign(history, { at: null, text: "", manual: false }); $("history").hidden = false; renderHistory(); $("history").scrollTop = 0; }
+  function openHistory() { closeMenu(); clearTimeout(bt.timer); Object.assign(history, { open: true, at: null, text: "", manual: false }); $("history").hidden = false; renderHistory(); $("history").scrollTop = 0; }
   function closeHistory() {
     $("history").hidden = true;
-    if (!history.sng) return;
-    Object.assign(history, { sng: false, pick: null });
+    if (!history.open) return;
+    Object.assign(history, { sng: false, open: false, pick: null });
     $("history").setAttribute("aria-label", "최근 핸드");
     bt.turnAt = performance.now(); // 닫는 손가락이 아래 버튼까지 누르지 않게 한다
     schedule();
@@ -5441,7 +5447,7 @@ const Backup = (() => {
   $("ring-tools").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (b) shuffleRing(b.dataset.kind); });
   $("ring-shuffle").addEventListener("click", () => shuffleRing());
   $("ring-history").addEventListener("click", openHistory);
-  $("sng-hands").addEventListener("click", openSngHands);
+  $("sng-hands").addEventListener("click", () => bt.mode === "ring" ? openHistory() : openSngHands());
   $("menu-log").addEventListener("click", () => { closeMenu(); openReport("log", "sng"); });
   $("menu-result").addEventListener("click", () => { closeMenu(); openReport("result", bt.mode); });
   $("ring-finish").addEventListener("click", () => { closeMenu(); if (endRingSession()) openReport("result", "ring"); });
