@@ -169,17 +169,18 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .fan{grid-row:1/3;display:flex;justify-content:center}
 .fan .mc{width:27px;height:38px;padding:3px 0 0 3px;border-radius:5px;place-content:start;font-size:14px;line-height:15px;box-shadow:0 2px 0 #1d1223;rotate:var(--r)}
 .fan .mc+.mc{margin-left:var(--lap)}
-.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tools.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.tools strong em{float:right;font-style:normal;font-size:14px;line-height:21px;font-weight:600;color:var(--mix);font-variant-numeric:tabular-nums}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tools.play button{gap:1px}.tools.play em{margin-top:3px;font-style:normal;font-size:14px;line-height:1.25;font-weight:600;color:var(--mix);white-space:nowrap;font-variant-numeric:tabular-nums}.tools.play span{white-space:nowrap}
 .tools button{min-height:70px;padding:11px 12px;border-radius:16px;background:var(--panel);text-align:left;display:flex;flex-direction:column;justify-content:space-between}
 .tools strong{font-size:17px;line-height:1.25}
 .tools span{word-break:keep-all;font-size:14px;line-height:1.35;color:var(--dim);font-variant-numeric:tabular-nums}
 #go-log{width:100%;min-height:46px;margin-top:8px;padding:0 14px;border-radius:14px;background:var(--felt);display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600}
 #go-log em{font-style:normal;color:var(--mix);font-variant-numeric:tabular-nums}#go-log em::after{content:"→";margin-left:8px;color:var(--ink)}
 .mode:active,.tools button:active,#go-log:active{transform:translateY(2px)}
-@media(max-width:340px){.mode{grid-template-columns:42px minmax(0,1fr) auto;gap:1px 9px;padding-left:9px;padding-right:9px}.mode small{font-size:13px;letter-spacing:-.02em}.mode .tag{min-width:44px}.fan .mc{width:22px;height:32px;padding:2px 0 0 2px;font-size:12px;line-height:13px}.fan .mc+.mc{margin-left:calc(var(--lap) + 2px)}.tools button{padding-left:9px;padding-right:9px}.tools strong{font-size:16px;letter-spacing:-.04em}.tools strong em{font-size:12px;letter-spacing:-.04em}.tools span{font-size:13px;letter-spacing:-.05em}}
-@media(max-width:380px){.tools strong em{font-size:13px;letter-spacing:-.03em}.mode{column-gap:10px}.mode small{letter-spacing:-.02em}}
-@media(max-width:360px){#home .wide{display:none}.tools strong em{font-size:12px}}
+@media(max-width:340px){.mode{grid-template-columns:42px minmax(0,1fr) auto;gap:1px 9px;padding-left:9px;padding-right:9px}.mode small{font-size:13px;letter-spacing:-.02em}.mode .tag{min-width:44px}.fan .mc{width:22px;height:32px;padding:2px 0 0 2px;font-size:12px;line-height:13px}.fan .mc+.mc{margin-left:calc(var(--lap) + 2px)}.tools button{padding-left:9px;padding-right:9px}.tools strong{font-size:16px;letter-spacing:-.04em}.tools.play em{font-size:13px;letter-spacing:-.03em}.tools span{font-size:13px;letter-spacing:-.05em}}
+@media(max-width:400px){.tools.play button{padding-left:10px;padding-right:8px}.tools.play span{font-size:13px;letter-spacing:-.04em}}
+@media(max-width:380px){.tools.play span{letter-spacing:-.055em}.mode{column-gap:10px}.mode small{letter-spacing:-.02em}}
+@media(max-width:360px){#home .wide{display:none}}
 @media(max-height:700px){.brand{font-size:24px}.me-row{margin-top:0}#home{padding-bottom:max(8px,env(safe-area-inset-bottom))}#home h2{margin:8px 0 4px;font-size:15px}.mode{min-height:58px;padding-top:6px;padding-bottom:6px;margin-bottom:6px}.mode strong{font-size:17px}.tools button{min-height:54px;padding-top:6px;padding-bottom:6px}.tools span{line-height:1.2}#go-log{min-height:44px;margin-top:6px}}
 @media(max-height:600px){#home{padding-bottom:4px}#home h2{margin:5px 0 3px}.mode{min-height:52px;padding-top:3px;padding-bottom:3px;margin-bottom:5px}.tools{gap:6px}.tools button{min-height:49px;padding-top:5px;padding-bottom:5px}#go-log{margin-top:5px}}
 </style>
@@ -191,9 +192,10 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   <button class="mode" id="go-flop"><span class="fan" aria-hidden="true"></span><strong>플랍</strong><small>C-Bet · 드로우 · 보드<span class="wide"> 텍스처</span></small><span class="tag" id="home-flop">시작</span></button>
   <button class="mode" id="go-turn"><span class="fan" aria-hidden="true"></span><strong>턴 · 리버</strong><small>팟 오즈 · 배럴 · 블러프 캐처</small><span class="tag" id="home-tr">시작</span></button>
   <h2>실전 <span>봇 대전</span></h2>
-  <div class="tools two">
-    <button id="go-battle"><strong>봇 캐시<em id="home-hands"></em></strong><span>스팟 연습 · 링게임</span></button>
-    <button id="go-sng"><strong>봇 싯앤고<em id="home-sng"></em></strong><span><span class="wide">스택 유지 · </span>최후의 1인</span></button>
+  <div class="tools play">
+    <button id="go-battle"><strong>스팟 연습</strong><span><span class="wide">100bb </span>프리플랍</span><em id="home-hands"></em></button>
+    <button id="go-ring"><strong>링게임</strong><span>6-Max<span class="wide"> 풀핸드</span></span><em id="home-ring"></em></button>
+    <button id="go-sng"><strong>싯앤고</strong><span>최후의 1인</span><em id="home-sng"></em></button>
   </div>
   <button id="go-log"><span>지난 싯앤고 기록 보기</span><em id="home-log"></em></button>
   <h2>복습 · 도구</h2>
@@ -300,6 +302,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:374px){#battle .bar:has(#sng-hands:not([hidden])){gap:3px;letter-spacing:-.03em}#battle .bar:has(#sng-hands:not([hidden])) button:not(#sng-hands){padding:0 5px;font-size:13px}#battle .bar:has(#sng-hands:not([hidden])) #stat-a{margin-left:2px}#battle .bar:has(#sng-hands:not([hidden])) #bt-mode::after{margin-left:4px;width:6px;height:6px}}
 #battle{position:relative}
 #bt-mode{background:var(--felt)!important;color:var(--ink)!important;white-space:nowrap}
+@media(max-width:374px){#bt-mode .long{display:none}}
 #bt-mode::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 7px;border:solid;border-width:0 2px 2px 0;rotate:45deg}
 #mode-menu{position:absolute;z-index:6;left:0;right:0;top:52px;padding:10px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 2px #6a4877,0 14px 40px #000c;display:grid;gap:6px;max-height:calc(100% - 60px);overflow-y:auto}
 #mode-menu[hidden]{display:none}
@@ -3852,7 +3855,7 @@ const Backup = (() => {
   function leaksHTML() {
     const list = PostNotes.leaks();
     if (!list.length) return "";
-    return `<h2 class="sub-h">봇 캐시 EV 손실 콜 ${list.length}개</h2><p class="lead">필요 에퀴티보다 10%p 이상 모자랐던 콜이다. 누르면 분석기로 열린다.</p>
+    return `<h2 class="sub-h">스팟 연습 · 링게임 EV 손실 콜 ${list.length}개</h2><p class="lead">필요 에퀴티보다 10%p 이상 모자랐던 콜이다. 누르면 분석기로 열린다.</p>
       <ul>${list.map(n => { const hand = Engine.normalizeHand(...PostNotes.cards(n.hand)); return `<li><button class="open-note" data-leak="${n.key}"><strong>${hand}</strong><span><span>${STREET[n.street]}, ${n.hero} vs ${n.villain}${n.foes > 1 ? ` 외 ${n.foes - 1}명` : ""}</span><span><span class="suits">${suitText(n.board)}</span>필요 ${Math.round(n.need * 100)}%, 추정 ${Math.round(n.equity * 100)}%</span></span></button><button class="del" data-del-leak="${n.key}" aria-label="${hand} 삭제">×</button></li>`; }).join("")}</ul>
       <button class="text-btn" id="clear-leaks">EV 손실 콜 비우기</button>`;
   }
@@ -3939,7 +3942,8 @@ const Backup = (() => {
     }
     $("home-log").textContent = `${SngLog.games.length.toLocaleString()}판`;
     $("home-hands").textContent = `${Store.battle.hands.toLocaleString()}핸드`;
-    $("home-sng").textContent = Sng.game ? `생존 ${Sng.alive()}/${Sng.size}` : Sng.stats.played ? `우승 ${Sng.stats.won}/${Sng.stats.played}` : "";
+    $("home-ring").textContent = `${Ring.hands.toLocaleString()}핸드`;
+    $("home-sng").textContent = Sng.game ? `생존 ${Sng.alive()}/${Sng.size}` : Sng.stats.played ? `우승 ${Sng.stats.won}/${Sng.stats.played}` : "0판";
     $("home-notes").textContent = `${allNotes().length}개 저장됨`;
   }
 
@@ -4019,7 +4023,7 @@ const Backup = (() => {
     if (!bt.names.length && mode === "cash") seat(Bots.deal());
     if (!bt.names.length && mode === "ring") seat(Ring.cast);
     if (!bt.names.length && mode === "sng" && Sng.game) seat(Sng.game.cast);
-    setPref(mode === "sng" ? { botMode: mode } : { botMode: mode, tableMode: mode }); // tableMode = 홈의 "봇 캐시"가 여는 모드
+    setPref(mode === "sng" ? { botMode: mode } : { botMode: mode, tableMode: mode }); // tableMode = 마지막으로 쓴 캐시 모드
   }
   seat(Bots.deal());
   const sngTier = () => Object.hasOwn(Sng.TIERS, prefs.sngLevel) ? prefs.sngLevel : "expert";
@@ -4179,8 +4183,8 @@ const Backup = (() => {
   }
   function renderBattleBar() {
     const sng = bt.mode === "sng", ring = bt.mode === "ring";
-    $("bt-mode").textContent = { cash: "스팟", ring: "링게임", sng: "싯앤고" }[bt.mode];
-    $("bt-mode").setAttribute("aria-label", `모드: ${{ cash: "스팟 연습", ring: "링게임", sng: "싯앤고" }[bt.mode]}, 바꾸기`);
+    $("bt-mode").innerHTML = MODE_KO[bt.mode].replace(" 연습", `<span class="long"> 연습</span>`); // 좁은 화면에서는 "스팟"
+    $("bt-mode").setAttribute("aria-label", `모드: ${MODE_KO[bt.mode]}, 바꾸기`);
     $("stat-a").hidden = sng && !Sng.game && !bt.over;
     $("stat-a").innerHTML = sng ? `생존 <b>${bt.over ? (bt.over.won ? 1 : bt.over.rank - 1) : Sng.alive()}/${bt.over ? bt.over.of : Sng.size}</b>` : `손익 <b id="bt-net">${netText(ring ? Ring.net : Store.battle.net)}</b>`;
     $("stat-b").innerHTML = sng ? `레벨 <b>${bt.level?.no || 1}</b>` : `핸드 <b id="bt-hands">${ring ? Ring.hands : Store.battle.hands}</b>`;
@@ -4233,7 +4237,7 @@ const Backup = (() => {
      한 겹의 전체 화면(#report) 안에서 view만 바꾼다. 기록은 Sessions, 채점은 PlayGrade가 맡는다. */
   const rep = { view: "result", mode: "sng", type: null, tip: null, scope: "game", scroll: {}, timer: 0, fromReport: false, due: null, from: "battle", at: null, back: false, tab: "games", only: false, more: 1 }; // from = 결과 창을 연 탭, at = 전체 기록에서 연 판(없으면 마지막 판), back = 전체 기록을 닫으면 결과로 돌아간다
   // due = 끝났지만 아직 결과를 보여주지 못한 싯앤고 핸드
-  const MODE_KO = { sng: "싯앤고", ring: "링게임" }, GRADE_KO = { good: ["좋음", "✓"], okay: ["괜찮음", "!"], slip: ["작은 실수", "?"], miss: ["실수", "×"] };
+  const MODE_KO = { cash: "스팟 연습", ring: "링게임", sng: "싯앤고" }, GRADE_KO = { good: ["좋음", "✓"], okay: ["괜찮음", "!"], slip: ["작은 실수", "?"], miss: ["실수", "×"] };
   const STREET_KO4 = { preflop: "플랍 전", flop: "플랍", turn: "턴", river: "리버" }, EMPTY = "데이터가 쌓이면 표시됩니다";
   const rateOf = (n, all) => all ? Math.round(n / all * 100) : null, pctText = x => x === null ? "-" : Math.round(x) + "%";
   const gauge = (x, cls = "") => `<div class="gauge"><i class="${cls}" style="width:${Math.max(0, Math.min(100, x || 0))}%"></i></div>`;
@@ -4941,7 +4945,7 @@ const Backup = (() => {
     if (bt.mode === "ring") return renderBroke();
     const { played, won } = Sng.stats, tier = Sng.TIERS[sngTier()];
     $("bt-hintbox").hidden = true;
-    $("bt-table").innerHTML = `<div class="felt"></div><div class="lobby"><b>봇 싯앤고</b><span>${played ? `${played}번 참가, ${won}번 우승` : `${tier.size}명 중 최후의 1인`}</span></div>`;
+    $("bt-table").innerHTML = `<div class="felt"></div><div class="lobby"><b>싯앤고</b><span>${played ? `${played}번 참가, ${won}번 우승` : `${tier.size}명 중 최후의 1인`}</span></div>`;
     $("bt-panel").innerHTML = `<div class="ask"><h2>100bb씩 들고 시작한다</h2><p>칩을 모두 잃으면 탈락이다. 10핸드마다 블라인드가 올라, 금액은 늘 그때의 bb로 표시된다.</p></div>
       <div class="tiers" role="group" aria-label="난이도">${Object.entries(Sng.TIERS).map(([id, t]) => `<button data-tier="${id}" aria-pressed="${t === tier}">${t.ko}<small>${t.size}인</small></button>`).join("")}</div>
       <p class="tier-note" role="status">상대: ${tier.pool.join(", ")}</p>
@@ -6186,8 +6190,7 @@ const Backup = (() => {
     el.style.setProperty("--lap", lap + "px");
   });
   $("go-log").addEventListener("click", () => openReport("log", "sng"));
-  $("go-battle").addEventListener("click", () => { setMode(prefs.tableMode === "ring" ? "ring" : "cash"); $("tab-battle").click(); });
-  $("go-sng").addEventListener("click", () => { setMode("sng"); $("tab-battle").click(); });
+  for (const [id, mode] of [["go-battle", "cash"], ["go-ring", "ring"], ["go-sng", "sng"]]) $(id).addEventListener("click", () => { setMode(mode); $("tab-battle").click(); });
   $("tab-home").addEventListener("click", () => { state.review = null; state.tab = "home"; setView(); });
   // 홈의 버튼은 상단 탭과 같은 동작을 쓴다
   $("me-btn").addEventListener("click", () => editName(true));
