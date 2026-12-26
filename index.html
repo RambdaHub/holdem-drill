@@ -375,11 +375,17 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .hand-head .suits{font-size:22px}.hand-head small{font-size:14px;color:var(--dim)}
 #history .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 #history .pair button{min-height:50px;border-radius:14px;background:var(--felt);font-size:16px;font-weight:600}
+#history .pair.one{grid-template-columns:1fr}
+.sng-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0 12px}.sng-head .hand-net{margin-left:auto;font-size:20px}
+.sng-acts{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.sng-acts li{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:48px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.35}
+.sng-acts .when{font-size:14px;color:var(--dim);white-space:nowrap}.sng-acts small{display:block;letter-spacing:-.02em;font-size:14px;color:var(--dim);word-break:keep-all}.sng-acts .mark{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;font-weight:600}
+@media(max-width:340px){.sng-head{gap:8px}.sng-head .hand-net{font-size:16px}.sng-acts li{grid-template-columns:46px minmax(0,1fr) auto;gap:7px}.sng-acts small{font-size:13px;letter-spacing:-.04em}}
 #history .pair .go{background:var(--ink);color:#1b1320}
-.past.sng li{display:grid;grid-template-columns:34px 47px 38px minmax(0,1fr) auto;gap:7px;align-items:center;min-height:52px;padding:6px 0;border-bottom:1px solid var(--line)}
-.past.sng li:last-child{border:0}.past.sng .no{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}.past.sng .hand-net{font-size:16px}
+.past.sng button{display:grid;grid-template-columns:34px 47px 38px minmax(0,1fr) auto;gap:7px;align-items:center;min-height:52px;padding:6px 0;border-bottom:1px solid var(--line)}
+.past.sng li:last-child button{border:0}.past.sng .no{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}.past.sng .hand-net{font-size:16px}
 .past.sng .brd{gap:2px}.past.sng .brd .mc{width:19px;height:27px;font-size:12px;line-height:11px}.past.sng .brd .mc svg{width:9px;height:9px}
-@media(max-width:340px){.past.sng li{gap:4px;grid-template-columns:30px 46px 34px minmax(0,1fr) auto}.past.sng .brd{gap:1px}.past.sng .brd .mc{width:17px}.past.sng .hand-net{font-size:15px}}
+@media(max-width:340px){.past.sng button{gap:4px;grid-template-columns:30px 46px 34px minmax(0,1fr) auto}.past.sng .brd{gap:1px}.past.sng .brd .mc{width:17px}.past.sng .hand-net{font-size:15px}}
 #history .msg{margin-top:10px;font-size:14px;color:var(--dim);word-break:keep-all}
 #history textarea{width:100%;height:120px;margin-top:8px;border:0;border-radius:10px;padding:10px;background:#30263a;color:var(--ink);font:14px/1.45 inherit;font-family:inherit}
 .arch{display:inline-block;padding:0 7px;border-radius:7px;background:#d9cce0;color:#1b1320;font-size:13px;line-height:19px;font-weight:700!important;margin:0 4px}
@@ -3935,6 +3941,8 @@ const Backup = (() => {
     const el = $("lab");
     el.classList.toggle("over", over);
     $("lab-top").hidden = !over;
+    $("lab-top").querySelector("p").textContent = history.sng ? "닫으면 핸드 기록으로 돌아간다" : "닫으면 게임으로 돌아간다";
+    $("lab-close").setAttribute("aria-label", history.sng ? "닫고 핸드 기록으로 돌아가기" : "닫고 게임으로 돌아가기");
     $("battle").inert = document.querySelector("header").inert = over;
     if (over) { el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "lab-title"); }
     else for (const name of ["role", "aria-modal", "aria-labelledby"]) el.removeAttribute(name);
@@ -4384,7 +4392,7 @@ const Backup = (() => {
     return "상대 레인지에 남는 핸드가 없어 에퀴티를 낼 수 없다.";
   }
   function renderMyActs() {
-    const g = bt.g, mine = labOver && g?.over && !lab.imported ? g.log.filter(e => e.seat === HERO) : [], el = $("lab-acts");
+    const g = bt.g, mine = labOver && !history.sng && g?.over && !lab.imported ? g.log.filter(e => e.seat === HERO) : [], el = $("lab-acts");
     el.hidden = !mine.length;
     el.innerHTML = !mine.length ? "" : `<h2 id="lab-acts-title">내 행동 평가</h2><ol>${mine.map(e => {
       const x = gradeEntry(g, e), [name, sign] = GRADE_KO[x.grade] || [];
@@ -4695,21 +4703,48 @@ const Backup = (() => {
     const rows = flowRows(g, "나", seat => seat === HERO ? "나" : `${g.players[seat].pos} ${bt.names[seat]}`);
     RingLog.add({ at: Date.now(), hand: text(g.players[HERO].hole), pos: g.players[HERO].pos, board: text(g.board), net: inBB(g.result.net[HERO]), rows, snap });
   }
-  const history = { at: null, text: "", manual: false, sng: false }; // at = 열어 둔 핸드의 시각, 목록이면 null. sng = 싯앤고 이번 판의 핸드 목록을 보는 중
+  const history = { at: null, text: "", manual: false, sng: false, pick: null, scroll: 0 }; // at = 열어 둔 핸드의 시각, 목록이면 null. sng = 싯앤고 이번 판의 핸드 목록을 보는 중, pick = 그 목록에서 열어 둔 핸드의 번호(목록이면 null)
   const netHTML = x => `<b class="hand-net ${x > 0 ? "plus" : x < 0 ? "minus" : ""}">${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}bb</b>`;
   const timeText = at => new Date(at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   /** 싯앤고 이번 판에서 끝난 핸드를 최신 핸드부터. 저장 순서는 그대로다. 판이 막 끝났으면 그 판을 보여준다. */
+  const sngHands = () => (Sessions.cur("sng") || (bt.over ? Sessions.last("sng") : null))?.hands || [];
   function renderSngHands() {
-    const s = Sessions.cur("sng") || (bt.over ? Sessions.last("sng") : null), hands = s?.hands || [];
+    const s = Sessions.cur("sng") || (bt.over ? Sessions.last("sng") : null), hands = sngHands(), x = hands[history.pick];
+    if (x) return renderSngHand(x);
     $("history").innerHTML = `<div class="top"><h2>이번 판 핸드 ${hands.length}개</h2><button data-close>닫기</button></div>
       ${s && hands.length < s.count ? `<p class="msg">${s.count}핸드 중 기록이 남은 핸드만 보여준다.</p>` : ""}
-      ${hands.length ? `<ul class="past sng">${[...hands].reverse().map(h => `<li><span class="no">#${h.no}</span><span class="mcs">${mini(h.hand)}</span><span class="posn">${h.pos}</span>${h.board ? `<span class="mcs brd">${mini(h.board)}</span>` : `<span class="zero">--</span>`}${netBB(h.net)}</li>`).join("")}</ul>` : `<p class="msg">아직 끝난 핸드가 없다. 핸드가 끝날 때마다 여기에 쌓인다.</p>`}`;
+      ${hands.length ? `<ul class="past sng">${hands.map((h, i) => `<li><button data-sng-hand="${i}" aria-label="${h.no}번 핸드 ${h.hand}, ${h.pos}, ${h.net}bb, 자세히 보기"><span class="no">#${h.no}</span><span class="mcs">${mini(h.hand)}</span><span class="posn">${h.pos}</span>${h.board ? `<span class="mcs brd">${mini(h.board)}</span>` : `<span class="zero">--</span>`}${netBB(h.net)}</button></li>`).reverse().join("")}</ul>` : `<p class="msg">아직 끝난 핸드가 없다. 핸드가 끝날 때마다 여기에 쌓인다.</p>`}`;
+  }
+  /** 끝난 핸드 하나. 핸드가 끝날 때 저장한 채점을 그대로 보여준다. */
+  function renderSngHand(h) {
+    const pct = x => Math.round(x * 100) + "%";
+    $("history").innerHTML = `<div class="top"><button data-list>← 목록</button><h2>#${h.no} ${h.pos}</h2><button data-close>닫기</button></div>
+      <div class="sng-head"><span class="mcs" role="img" aria-label="내 카드 ${h.hand}">${mini(h.hand)}</span>${h.board ? `<span class="mcs brd" role="img" aria-label="보드 ${h.board}">${mini(h.board)}</span>` : `<span class="zero">플랍 전 종료</span>`}${netBB(h.net)}</div>
+      ${h.acts.length ? `<ol class="sng-acts">${h.acts.map(a => {
+        const [name, sign] = GRADE_KO[a.grade] || [], notes = [Number.isFinite(a.eq) && Number.isFinite(a.need) ? `추정 ${pct(a.eq)} vs 필요 ${pct(a.need)}` : "", ["slip", "miss"].includes(a.grade) && PlayGrade.TYPES[a.type] || ""].filter(Boolean);
+        return `<li><span class="when">${STREET_KO4[a.street]}</span><span class="did"><b>${ACT_KO[a.act] || ""}${["bet", "raise"].includes(a.act) && Number.isFinite(a.to) ? ` ${a.to}bb` : ""}</b>${notes.length ? `<small>${notes.join("<br>")}</small>` : ""}</span><span class="mark">${name ? `<i class="mk ${a.grade}" aria-hidden="true">${sign}</i>${name}` : "채점 제외"}</span></li>`;
+      }).join("")}</ol>` : `<p class="msg">내가 결정할 차례가 없이 끝난 핸드다.</p>`}
+      <div class="pair one"><button class="go" data-open>분석기로 열기</button></div>
+      <p class="msg">${h.snap ? "분석기는 마지막으로 벳을 마주한 장면(없으면 마지막 결정)을 연다." : "플랍 뒤의 결정이 없는 핸드라 프리플랍 화면을 연다. 상대의 액션은 저장되지 않으니 상황은 분석기의 목록에서 고른다."}</p>`;
+  }
+  /** 분석기를 창으로 띄운다. 게임은 뒤에서 그대로 멈춰 있고, 닫으면 이 핸드의 상세로 돌아온다. */
+  function openSngHand() {
+    const h = sngHands()[history.pick], hole = PostNotes.cards(h.hand);
+    setLive(null);
+    if (h.snap) return battleToLab({ ...h.snap, hole, board: PostNotes.cards(h.snap.board) }, true);
+    Object.assign(lab, { hand: hole, board: [], open: true, tab: "hand", imported: "" });
+    const spot = Ranges.byId[`${h.pos}_RFI`] || Object.values(Ranges.byId).find(x => x.id.startsWith(`${h.pos}_vs_`));
+    if (spot) {
+      $("lab-spot").value = spot.id;
+      lab.note = { id: spot.id, text: "지난 핸드라 상대의 액션은 남아 있지 않다. 실제 상황이 다르면 위 목록에서 고른다.", plain: true };
+    }
+    showLab(true);
   }
   /** 보는 동안 게임은 멈춘다. 닫으면 closeHistory가 이어 간다. */
   function openSngHands() {
     closeMenu();
     clearTimeout(bt.timer);
-    history.sng = true;
+    Object.assign(history, { sng: true, pick: null, scroll: 0 });
     $("history").setAttribute("aria-label", "이번 판 핸드 기록");
     $("history").hidden = false;
     renderSngHands();
@@ -4730,7 +4765,7 @@ const Backup = (() => {
   function closeHistory() {
     $("history").hidden = true;
     if (!history.sng) return;
-    history.sng = false;
+    Object.assign(history, { sng: false, pick: null });
     $("history").setAttribute("aria-label", "최근 핸드");
     bt.turnAt = performance.now(); // 닫는 손가락이 아래 버튼까지 누르지 않게 한다
     schedule();
@@ -5272,7 +5307,10 @@ const Backup = (() => {
   $("history").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.hand) { Object.assign(history, { at: +b.dataset.hand, text: "", manual: false }); renderHistory(); $("history").scrollTop = 0; }
+    if (b.dataset.sngHand) { Object.assign(history, { pick: +b.dataset.sngHand, scroll: $("history").scrollTop }); renderSngHands(); $("history").scrollTop = 0; $("history").querySelector("[data-list]").focus({ preventScroll: true }); }
+    else if (history.sng && "list" in b.dataset) { const i = history.pick; history.pick = null; renderSngHands(); $("history").scrollTop = history.scroll; $("history").querySelector(`[data-sng-hand="${i}"]`)?.focus({ preventScroll: true }); }
+    else if (history.sng && "open" in b.dataset) openSngHand();
+    else if (b.dataset.hand) { Object.assign(history, { at: +b.dataset.hand, text: "", manual: false }); renderHistory(); $("history").scrollTop = 0; }
     else if ("list" in b.dataset) { history.at = null; renderHistory(); }
     else if ("close" in b.dataset) closeHistory();
     else if ("copy" in b.dataset) copyHand();
@@ -5442,7 +5480,7 @@ const Backup = (() => {
     $("lab-freq").innerHTML = `<h2>${h}, ${res.best.map(a => actName(spot, a)).join(" 또는 ")} ${f[top]}%${res.best.length > 1 ? " 안팎" : ""}</h2>
       <p class="sub">전체 핸드 중 상위 약 ${Math.max(1, Math.round(Engine.PERCENTILE[h]))}%</p>
       ${freqBars(spot, f)}<p class="why">${Coach.comment(Engine.createScenario(spot, h), top, res)}</p>
-      ${lab.note?.id === spot.id ? `<p class="why">${lab.note.text} <span class="est">(추정)</span></p>` : ""}<div class="pre-notes"><p class="sub">${rankNote(h)}</p><p class="sub">${widthNote(spot, h, res)}</p></div>`;
+      ${lab.note?.id === spot.id ? `<p class="why">${lab.note.text}${lab.note.plain ? "" : ` <span class="est">(추정)</span>`}</p>` : ""}<div class="pre-notes"><p class="sub">${rankNote(h)}</p><p class="sub">${widthNote(spot, h, res)}</p></div>`;
   }
 
   function renderLabPost() {
