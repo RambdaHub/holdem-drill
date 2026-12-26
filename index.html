@@ -462,6 +462,8 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .log strong{font-weight:600}.log em{font-style:normal;color:var(--dim)}
 .log .graded{border:0;border-radius:10px;padding:8px 10px;margin-bottom:4px;background:var(--panel);grid-template-columns:minmax(0,1fr)}
 .log .graded.Blunder{background:#57211f}
+.log .overall{display:block;padding:2px 0 8px}.log .overall p{font-size:15px;line-height:1.45;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:340px){.log .overall p{font-size:14px}}
 .log .leak{border:0;border-radius:10px;padding:8px 10px;margin:4px 0;background:#57211f;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .log .leak span:first-child{color:var(--ink)}.log .leak b{padding:2px 8px;border-radius:7px;background:var(--bad);color:#2a0c08;font-size:13px}.log .leak em{color:#ffd9d3}
 .log .graded b{font-size:16px}
@@ -554,6 +556,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #lab-body #lab-acts .basis{padding:8px 0;border-top:1px solid var(--line)}
 #lab-freq .est,#lab-acts .est{font-size:.85em;opacity:.72}
 #lab-acts p{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--dim);word-break:keep-all}
+#lab-body #lab-acts .overall{margin:6px 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:15px;color:var(--ink);overflow-wrap:anywhere}
 #lab-mix{margin-bottom:12px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .pre-notes{display:grid;gap:6px;margin-top:2px;padding-top:10px;border-top:1px solid var(--line)}#lab-body .pre-notes .sub{font-size:14px;line-height:1.5}
 .mix-head{display:flex;align-items:center;justify-content:space-between;min-height:44px}
@@ -4400,7 +4403,7 @@ const Backup = (() => {
   function renderMyActs() {
     const g = bt.g, mine = labOver && !history.sng && g?.over && !lab.imported ? g.log.filter(e => e.seat === HERO) : [], el = $("lab-acts");
     el.hidden = !mine.length;
-    el.innerHTML = !mine.length ? "" : `<h2 id="lab-acts-title">내 행동 평가</h2><ol>${mine.map(e => {
+    el.innerHTML = !mine.length ? "" : `<h2 id="lab-acts-title">내 행동 평가</h2>${(x => x ? `<p class="overall">${x}</p>` : "")(reviewHTML(g))}<ol>${mine.map(e => {
       const x = gradeEntry(g, e), [name, sign] = GRADE_KO[x.grade] || [];
       return `<li><div class="do">${Game.STREET_KO[e.street]} ${actText(e)}<span>${name ? `<i class="mk ${x.grade}" aria-hidden="true">${sign}</i>${name}` : `<em class="none">채점 제외</em>`}</span></div><p>${whyGrade(g, e, x)}${x.grade && isEstimate(g, e) ? ` <span class="est">(추정)</span>` : ""}</p></li>`;
     }).join("")}</ol>${bt.leaks.length ? `<p class="basis">추정 에퀴티는 상대 성향까지 반영한 값이라 결과 화면의 "EV 손실 주의" 숫자와 다를 수 있다.</p>` : ""}`;
@@ -4727,9 +4730,9 @@ const Backup = (() => {
     if (h.shown?.length) return `<ul class="shown" aria-label="공개된 상대 패">${h.shown.map(p => `<li><span class="rival"><i>${p.pos}</i>${HTML(p.name)}</span><span class="mcs" role="img" aria-label="${p.cards}">${mini(p.cards)}</span><span class="made${p.winner ? " win" : ""}">${HTML(p.handName)}${p.winner ? " (승)" : ""}</span></li>`).join("")}</ul>`;
     return !h.shown && h.board.length === 10 && !h.acts.some(a => a.act === "fold") ? `<p class="msg shown-none">쇼다운 상대 패 정보 없음</p>` : "";
   }
-  /* 핸드 하나의 줄글 요약. 저장된 채점(grade, type, eq, need)과 공개된 패의 사실만 쓴다. 여기서 새로 채점하지 않는다. */
-  function handStory(h) {
-    const pct = x => Math.round(x * 100) + "%", bb = x => Math.abs(x) + "bb", eul = x => x + (x.endsWith("트리플") ? "을" : "를"), ga = x => x + (x.endsWith("트리플") ? "이" : "가"), cards = PostNotes.cards(h.hand), board = h.board ? PostNotes.cards(h.board) : [], out = [];
+  /** 핸드 기록 h에서 요약에 쓰는 사실: 공개된 패와의 비교(versus, end), 실수들(wrongs), 그중 가장 큰 실수(main) */
+  function handFacts(h) {
+    const cards = PostNotes.cards(h.hand), board = h.board ? PostNotes.cards(h.board) : [];
     const at = { flop: 3, turn: 4, river: 5 }, rate = (hole, n) => Engine.evaluateHand([...hole, ...board.slice(0, n)]);
     const acts = h.acts, folded = acts.find(a => a.act === "fold"), foes = (h.shown || []).map(p => ({ ...p, who: `${p.pos} ${p.name}`, hole: PostNotes.cards(p.cards) }));
     // n장까지 깔렸을 때 공개된 상대 중 가장 강했던 사람과 비교. sign > 0이면 내가 앞섰다
@@ -4738,6 +4741,13 @@ const Backup = (() => {
       return { me: me.name, foe: top.x.name, who: top.p.who, sign: Math.sign(Engine.compareScores(me.score, top.x.score)) };
     };
     const end = foes.length && board.length === 5 ? versus(5) : null;
+    const wrongs = acts.filter(a => BAD[a.grade]), main = wrongs.reduce((a, b) => !a || BAD[b.grade] > BAD[a.grade] || BAD[b.grade] === BAD[a.grade] && (b.loss || 0) > (a.loss || 0) ? b : a, null);
+    return { at, rate, cards, acts, folded, foes, versus, end, wrongs, main };
+  }
+  /* 핸드 하나의 줄글 요약. 저장된 채점(grade, type, eq, need)과 공개된 패의 사실만 쓴다. 여기서 새로 채점하지 않는다. */
+  function handStory(h) {
+    const pct = x => Math.round(x * 100) + "%", bb = x => Math.abs(x) + "bb", eul = x => x + (x.endsWith("트리플") ? "을" : "를"), ga = x => x + (x.endsWith("트리플") ? "이" : "가"), cards = PostNotes.cards(h.hand), out = [];
+    const { at, rate, acts, folded, foes, versus, end, wrongs, main } = handFacts(h);
 
     // 1. 흐름과 결과
     const led = [...new Set(acts.filter(a => ["bet", "raise"].includes(a.act)).map(a => STREET_KO4[a.street]))], bad = acts.some(a => BAD[a.grade]), called = acts.some(a => a.act === "call");
@@ -4749,7 +4759,6 @@ const Backup = (() => {
     else out.push(`${flow}${h.shown ? "상대가 모두 폴드해" : h.net < 0 ? "쇼다운에서 져" : "끝까지 남아"} ${money}.`);
 
     // 2. 가장 큰 실수와 이유
-    const wrongs = acts.filter(a => BAD[a.grade]), main = wrongs.reduce((a, b) => !a || BAD[b.grade] > BAD[a.grade] || BAD[b.grade] === BAD[a.grade] && (b.loss || 0) > (a.loss || 0) ? b : a, null);
     if (main) {
       const n = at[main.street], size = ["bet", "raise"].includes(main.act) && main.to ? ` ${main.to}bb` : "", hand = n ? rate(cards, n).name : "", gap = Number.isFinite(main.eq) && Number.isFinite(main.need) ? `추정 승률 ${pct(main.eq)}${main.eq < main.need ? `로 필요한 ${pct(main.need)}에 못 미쳐` : `로 필요한 ${pct(main.need)}보다 높아`}` : "";
       const why = gap ? main.type === "foldMore" ? `${gap} 접기 아까워` : gap
@@ -4783,6 +4792,62 @@ const Backup = (() => {
     // 4. 실수가 없을 때
     if (!main && acts.length) out.push(!acts.some(a => a.grade) ? "채점 기준이 없는 결정뿐이라 실수인지는 판단하지 않았어요." : h.net < 0 && !folded ? "결과는 아쉽지만 채점된 결정에는 실수가 없었어요." : folded ? `채점된 결정에는 실수가 없었어요.${folded.grade ? " 무리하지 않고 잘 물러났어요." : ""}` : "채점된 결정에는 실수가 없었고, 흐름을 잘 유지했어요.");
     return out;
+  }
+  /* 결과 창과 분석 창 맨 위의 총평(2~3줄). 등급은 gradeEntry의 값만 쓴다. acts의 leak = "EV 손실 주의"가 뜬 결정 */
+  function handReview(h) {
+    const KO = Game.STREET_KO, { at, rate, cards, acts, folded, versus, end, wrongs, main } = handFacts(h), out = [];
+    const pct = x => Math.round(x * 100) + "%", nameOf = a => `${KO[a.street]} ${ACT_KO[a.act]}`, uniq = xs => [...new Set(xs)], hard = x => /[콜벳플]$/.test(x.replace(/\([^()]*\)$/, "")), sub = x => x + (hard(x) ? "이" : "가"), top = x => x + (hard(x) ? "은" : "는");
+    if (!acts.length) return [`결정할 차례 없이 ${end ? "쇼다운으로 " : ""}끝난 핸드예요.`];
+    const graded = acts.filter(a => a.grade), all = graded.length === acts.length, leaks = acts.filter(a => a.leak && !BAD[a.grade]), foe = end && `상대(${end.who})의 ${end.foe}`;
+    // 실수나 주의가 없고 "좋음"이 있던 스트리트
+    const fine = uniq(graded.map(a => a.street)).filter(k => acts.every(a => a.street !== k || a.grade === "good" && !a.leak)).map(k => KO[k]);
+    const leakSay = leaks.length ? `${top(uniq(leaks.map(nameOf)).join(", "))} EV 손실 주의가 뜬 자리라 조심할 필요가 있어요.` : "";
+    /** 실수를 이유가 붙은 이름으로: "너무 느슨한 프리플랍 콜" */
+    const fault = a => { // 추정 에퀴티 숫자는 배지와 "EV 손실 주의"가 서로 다른 값을 쓸 수 있어 여기에는 적지 않는다
+      const n = at[a.street], hand = n ? rate(cards, n).name : "", x = nameOf(a), eq = Number.isFinite(a.eq) && Number.isFinite(a.need);
+      if (eq) return a.type === "foldMore" ? `필요 에퀴티(${pct(a.need)})를 넘는데 접은 ${x}` : `필요 에퀴티(${pct(a.need)})에 못 미친 ${x}`;
+      return a.type === "sizing" ? `크기가 권장과 달랐던 ${x}` : a.type === "callMore" ? `너무 느슨한 ${x}` : a.type === "foldMore" ? `이어 갈 만한 핸드를 접은 ${x}`
+        : a.type === "raiseMore" ? (n ? `체크가 나은 ${hand}로 한 ${x}` : `핸드에 비해 무리한 ${x}`)
+        : a.type === "raiseLess" ? (!n ? `레이즈할 만한 핸드로 소극적이던 ${x}` : hand === "하이카드" ? `벳으로 압박할 자리를 넘긴 ${x}` : `벳할 만한 ${hand}로 넘긴 ${x}`) : `권장과 달랐던 ${x}`;
+    };
+    const rest = uniq(wrongs.filter(a => a !== main).map(nameOf)).filter(x => !main || x !== nameOf(main)).slice(0, 2), also = rest.length ? ` ${rest.join(", ")}도 아쉬웠어요.` : "";
+    const close = !end ? "상대가 모두 폴드해 팟을 가져왔어요" : end.sign > 0 ? `쇼다운에서 ${end.me}로 앞서 팟을 가져왔어요` : end.sign === 0 ? "쇼다운에서 비겨 팟을 나눠 가졌어요" : "메인 팟은 졌지만 사이드 팟을 가져왔어요";
+
+    if (main) {
+      if (h.net > 0) {
+        out.push(`결과적으로 ${end && end.sign <= 0 ? "칩은 늘었지만" : "팟을 가져왔지만"}, ${top(fault(main))} 장기적으로 손해가 될 수 있는 선택이었어요.${also}`);
+        if (fine.length && !rest.length) out.push(`${fine.join(", ")}에서의 선택은 좋았어요.`);
+      } else {
+        out.push(`${sub(fault(main))} 가장 아쉬웠${rest.length ? `고, ${rest.join(", ")}도 아쉬웠` : ""}어요.`);
+        if (folded && folded !== main) out.push(["good", "okay"].includes(folded.grade) && !folded.leak ? `${KO[folded.street]}에서 더 따라가지 않고 접은 건 잘했어요.` : "");
+        else if (end && !folded) {
+          const n = at[main.street], behind = n && versus(n).sign < 0, better = { callMore: "더 일찍 폴드하는", raiseMore: main.act === "bet" ? "체크로 넘기는" : "레이즈를 참는" }[main.type];
+          out.push(end.sign < 0 ? `${foe}에 졌${!behind ? "어요" : better ? `고, 그때 이미 뒤져 있어 ${better} 편이 좋았어요` : "고, 그때 이미 뒤져 있었어요"}.` : h.net ? "쇼다운에서 비겼지만 칩은 줄었어요." : "쇼다운에서 비겨 본전으로 끝났어요.");
+        }
+      }
+    } else if (folded) {
+      out.push(!folded.grade ? `${KO[folded.street]}에서 일찍 물러난 핸드예요. 이 폴드에는 채점 기준이 없어 잘잘못은 따지지 않았어요.`
+        : h.net ? `${KO[folded.street]}에서 무리하게 따라가지 않고 잘 접어, 손실을 ${Math.abs(h.net)}bb로 막았어요.` : "무리하게 팟에 들어가지 않고 잘 접었어요.");
+    } else if (!graded.length) out.push(`채점 기준이 없는 결정뿐이라 잘잘못은 따지지 않았어요. ${h.net > 0 ? close : !h.net ? "쇼다운에서 비겨 본전으로 끝났어요" : end?.sign < 0 ? `쇼다운에서 ${foe}에 졌어요` : "쇼다운에서 비겼지만 칩은 줄었어요"}.`);
+    else if (h.net >= 0) {
+      const streets = uniq(acts.map(a => a.street)).map(k => KO[k]), edge = uniq(graded.filter(a => a.grade === "good" && !a.leak && a.eq - a.need >= 0.03).map(a => KO[a.street])), value = uniq(graded.filter(a => a.grade === "good" && a.act === "bet").map(a => KO[a.street]));
+      out.push(leaks.length ? "채점된 결정에는 실수가 없었어요." : all ? `${streets.length > 1 ? `${streets[0]}부터 ${streets.at(-1)}까지` : `${streets[0]}에서`} 실수 없이 잘 끌고 갔어요.` : "채점된 결정은 모두 실수가 없었어요.");
+      const best = edge.length ? `특히 ${edge.join(", ")}에서 에퀴티가 유리한 상황을 잘 이어 갔고, ` : value.length && end?.sign > 0 ? `${value.join(", ")}에서 벳으로 밸류를 잘 받았고, ` : "";
+      out.push(best + (h.net ? close : "쇼다운에서 비겨 본전으로 끝났어요") + ".");
+    } else {
+      out.push(all && !leaks.length ? "선택은 모두 기준에 맞는 좋은 플레이였어요." : "채점된 결정에는 실수가 없었어요.");
+      out.push(end?.sign < 0 ? `${foe.endsWith("트리플") ? foe + "이" : foe + "가"} 더 강했을 뿐${all && !leaks.length ? ", 같은 상황이 다시 와도 그대로 플레이하면 돼요" : "이에요"}.` : "쇼다운에서 비겼지만 칩은 줄었어요.");
+    }
+    if (!main) out.push(leakSay);
+    return out.filter(Boolean);
+  }
+  /** 지금 테이블에서 끝난 핸드의 총평. 결과 창과 분석 창이 함께 쓴다. */
+  function reviewHTML(g) {
+    const text = cards => cards.map(c => c.r + c.s).join("");
+    try {
+      const h = { hand: text(g.players[HERO].hole), board: text(g.board), net: inBB(g.result.net[HERO]), shown: shownOf(g), acts: g.log.filter(e => e.seat === HERO).map(e => ({ ...gradeEntry(g, e), leak: bt.leaks.some(l => l.entry === e) })) };
+      return handReview(h).map(HTML).join(" ");
+    } catch { return ""; }
   }
   const storyText = h => { try { return handStory(h).map(HTML).join(" "); } catch { return "이 핸드는 저장된 기록이 부족해 요약하지 못했어요."; } };
   /** 끝난 핸드 하나. 핸드가 끝날 때 저장한 채점을 그대로 보여준다. */
@@ -5124,11 +5189,11 @@ const Backup = (() => {
     const tag = e => { const { grade, pct } = gradeTag(g, e); return `<span class="tag ${grade || "none"}">${grade ? GRADE_KO[grade][0] + (pct === null ? "" : `, ${pct}%`) : "채점 제외"}</span>`; };
     const rows = mine.map(e => `<li class="st-row"><span>${Game.STREET_KO[e.street]}</span><span><strong>${actText(e)}</strong> <em>${e.strength}, 팟 ${bbs(e.pot)}${e.toCall ? `, 필요 에퀴티 ${Math.round((e.street === "preflop" ? preflopOdds(g, g.log.indexOf(e), e.toCall).need : e.toCall / (e.pot + e.toCall)) * 100)}%` : ""}</em></span>${tag(e)}</li>`).join("");
     const none = rv || mine.some(e => e.street === "preflop" && gradeEntry(g, e).grade) ? "" : `<li><span>채점</span><em>${mine.length ? bt.ungraded || "프리플랍 레인지 데이터에 없는 상황이라 채점하지 않았다." : "내가 액션하기 전에 핸드가 끝났다."}</em></li>`;
-    const rise = sheetFor !== g;
+    const review = reviewHTML(g), rise = sheetFor !== g;
     sheetFor = g;
     if (rise) sheet.min = false; // 새 핸드의 결과는 늘 펼친 채로 연다
     $("bt-panel").innerHTML = `<div class="sheet-wrap"><div class="sheet${rise ? " rise" : ""}"><div class="grab"><button class="handle" data-sheet></button>${bt.over ? `<div class="final ${bt.over.won ? "plus" : "minus"}">${bt.over.won ? `우승! (${bt.over.of * 100}bb)` : `탈락! (${bt.over.rank}위 / ${bt.over.of}명)`}</div>` : ""}<div class="result"><b class="${net > 0 ? "plus" : net < 0 ? "minus" : ""}">${signed(net)}</b><span><i class="mcs">${mini(g.players[HERO].hole.map(c => c.r + c.s).join(""))}</i>${winners}</span><button class="to-lab" data-lab>${ring ? "분석기에서<br>복기" : `${Game.STREET_KO[analysisTarget(g).street]} 분석`}</button></div></div>
-      <ul class="log" tabindex="0" aria-label="내 액션 기록">${survivedRow(g)}${levelRow()}${rows}${ring ? `<li class="flow-row"><details class="fold"><summary><span><b>${streetNow(g)}</b> 액션 기록</span></summary>${flowHTML(g)}</details></li>` : ""}${graded}${bt.leaks.map(leakRow).join("")}${none}${ring ? `${castRows(g)}<li class="flow-row"><button class="to-history" data-history>최근 핸드 보기 (${RingLog.list.length})</button></li>` : ""}</ul>${bt.over ? `<div class="go-row"><button class="next" data-result>게임 결과 보기</button></div>` : `<div class="go-row">${bt.mode === "cash" ? `<button data-cast>상대<br>바꾸기</button>` : ""}${!ring ? "" : !Ring.canDeal() ? `<button data-result>결과<br>보기</button>` : broke.length ? `<button data-rebuy>봇 ${broke.length}명<br>리바이</button>` : `<button data-shuffle>테이블<br>섞기</button>`}${ring && !Ring.canDeal() ? `<button class="next" data-rebuy>리바이 (100bb)</button>` : `<button class="next" data-deal>다음 핸드</button>`}</div>`}</div></div>`;
+      <ul class="log" tabindex="0" aria-label="내 액션 기록">${survivedRow(g)}${levelRow()}${review ? `<li class="overall"><p>${review}</p></li>` : ""}${rows}${ring ? `<li class="flow-row"><details class="fold"><summary><span><b>${streetNow(g)}</b> 액션 기록</span></summary>${flowHTML(g)}</details></li>` : ""}${graded}${bt.leaks.map(leakRow).join("")}${none}${ring ? `${castRows(g)}<li class="flow-row"><button class="to-history" data-history>최근 핸드 보기 (${RingLog.list.length})</button></li>` : ""}</ul>${bt.over ? `<div class="go-row"><button class="next" data-result>게임 결과 보기</button></div>` : `<div class="go-row">${bt.mode === "cash" ? `<button data-cast>상대<br>바꾸기</button>` : ""}${!ring ? "" : !Ring.canDeal() ? `<button data-result>결과<br>보기</button>` : broke.length ? `<button data-rebuy>봇 ${broke.length}명<br>리바이</button>` : `<button data-shuffle>테이블<br>섞기</button>`}${ring && !Ring.canDeal() ? `<button class="next" data-rebuy>리바이 (100bb)</button>` : `<button class="next" data-deal>다음 핸드</button>`}</div>`}</div></div>`;
     placeSheet(false);
   }
 
