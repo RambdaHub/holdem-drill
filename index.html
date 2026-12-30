@@ -452,6 +452,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #bt-panel .ask p{grid-column:1;margin-top:1px}
 .to-lab{min-height:44px;padding:0 14px;border-radius:10px;background:var(--felt);font-size:15px;font-weight:600;white-space:nowrap}
 .ask .to-lab{grid-column:2;grid-row:1/3}
+#bt-panel .tell{grid-row:1/3;justify-self:start;min-width:0;max-width:100%;min-height:44px;padding:0;background:none;color:var(--ink);text-align:left}
+#bt-panel .tell b{font-size:20px;line-height:1.3;font-weight:600}#bt-panel .tell b::after{content:"";display:inline-block;width:7px;height:7px;margin:0 4px 0 10px;vertical-align:3px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#bt-panel .tell[aria-expanded=true] b::after{vertical-align:-1px;transform:rotate(-135deg)}
+#bt-panel .tell[aria-expanded=false] b{font-size:15px;color:var(--dim)}
+#bt-panel .tell span{display:block;margin-top:1px;font-size:15px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto}
 .sizes button{height:54px;padding:0;border-radius:13px;background:var(--raise);color:#fff;font-weight:700;font-size:17px;line-height:1.15;box-shadow:inset 0 -4px 0 #0003}
 .sizes button:active{transform:translateY(2px);box-shadow:none}
@@ -479,6 +484,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .log .graded.Blunder em{color:#ffd9d3}
 @media(max-height:690px){.bt{min-height:222px}.bt .hand .card{height:54px}.hint{margin-top:2px;padding:6px 10px;font-size:13px;line-height:1.4}#bt-hintbox{line-height:1.33}#bt-hintbox p+p{margin-top:1px}#bt-hintbox .advice{bottom:-6px;margin:2px -10px -6px;padding:2px 10px 4px}@media(max-width:340px){#bt-hintbox .advice{letter-spacing:-.045em}}
 #bt-panel{min-height:0;padding:6px 0 8px}#bt-panel .ask{display:flex;align-items:baseline;gap:8px}#bt-panel .ask h2{font-size:17px;flex:none}.ask .to-lab{order:3;margin-left:auto}#bt-panel .ask p{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bt-panel .ask:has(.tell){align-items:center}#bt-panel .tell{display:flex;align-items:center;gap:6px}#bt-panel .tell b{flex:none}#bt-panel .tell[aria-expanded=true] b{font-size:17px}#bt-panel .tell span{margin:0;font-size:14px;min-width:0}
 .sizes{gap:6px}.sizes button{height:51px}#bt-panel .acts{margin-top:6px}#bt-panel .sizes{margin-top:6px}#bt-panel .acts button{height:108px}#bt-panel .next{min-height:52px;margin-top:8px}}
 @media(max-height:600px){#bt-hintbox .odds{display:none}} /* 필요 에퀴티는 테이블의 팟 아래에도 있다 */
 /* 아래쪽(힌트 + 패널) 높이는 진행 중이든 끝났든 같다. 그래서 테이블이 움직이지 않는다.
@@ -4198,7 +4204,7 @@ const Backup = (() => {
     $("sng-hands").hidden = !sng && !ring;
     $("sng-hands").setAttribute("aria-label", ring ? "최근 핸드 기록" : "이번 판 핸드 기록");
     $("bt-badges").setAttribute("aria-pressed", Store.battle.badges);
-    $("bt-hint").setAttribute("aria-pressed", Store.battle.hint);
+    $("bt-hint").setAttribute("aria-pressed", hintOn());
   }
   const levelText = v => `레벨 ${v.no}, ${v.times === 1 ? "시작 블라인드" : `1bb는 시작의 ${v.times}배`}`;
   /** 핸드가 끝난 뒤 블라인드 안내. 다음 핸드에 오르면 그때의 스택도 알려준다. */
@@ -5092,10 +5098,13 @@ const Backup = (() => {
     return [top.name, scene && say ? `(${say})` : "", !scene];
   }
 
+  /** 싯앤고에서는 카드와 버튼 사이의 설명(상황, 힌트)을 접어 둔다. bt.tell = 펼쳤는가 */
+  const telling = () => bt.mode !== "sng" || !!bt.tell;
+  const hintOn = () => Store.battle.hint && telling();
   function renderHint() {
-    const g = bt.g, on = Store.battle.hint && !g.over && !g.players[HERO].folded;
+    const g = bt.g, on = hintOn() && !g.over && !g.players[HERO].folded;
     $("bt-hintbox").hidden = !on;
-    $("battle").classList.toggle("hinted", Store.battle.hint);
+    $("battle").classList.toggle("hinted", hintOn());
     if (!on) return;
     if (g.toAct !== HERO) { if (!$("bt-hintbox").innerHTML) $("bt-hintbox").innerHTML = "<p>내 차례가 되면 힌트가 나온다.</p>"; return; }
     const h = Coach.hint(g, HERO, bt.styles);
@@ -5117,7 +5126,9 @@ const Backup = (() => {
         <div class="go"><button class="back" data-back>취소</button><button data-raise-to>${raiseText(l)}</button></div></div>`;
       return;
     }
-    $("bt-panel").innerHTML = `<div class="ask"><h2>${title}</h2><p>${last ? `${who(last.seat)} ${actText(last)}` : bt.mode === "sng" ? levelText(bt.level) : "블라인드 0.5 / 1bb"}</p>${mine ? `<button class="to-lab" data-lab>분석</button>` : ""}</div>
+    const note = last ? `${who(last.seat)} ${actText(last)}` : bt.mode === "sng" ? levelText(bt.level) : "블라인드 0.5 / 1bb";
+    const about = bt.mode !== "sng" ? `<h2>${title}</h2><p>${note}</p>` : bt.tell ? `<button class="tell" data-tell aria-expanded="true"><b>${title}</b><span>${note}</span></button>` : `<button class="tell" data-tell aria-expanded="false" aria-label="설명 펼치기. ${title}"><b>설명</b></button>`;
+    $("bt-panel").innerHTML = `<div class="ask">${about}${mine ? `<button class="to-lab" data-lab>분석</button>` : ""}</div>
       ${picking ? `<div class="sizes">${sizeOptions(g).map((o, i) => `<button data-size="${i}">${o.name}<small>${bbs(o.to)}</small></button>`).join("")}<button class="back" data-back>취소</button></div>` : `<div class="acts">
         <button class="a-fold" data-bt="fold" ${mine && !l.canCheck ? "" : "disabled"}>Fold</button>
         <button class="a-call" data-bt="call" ${mine ? "" : "disabled"}>${mine && l.canCheck ? "Check" : `Call<small>${mine ? bbs(l.toCall) : "–"}</small>`}</button>
@@ -5420,6 +5431,7 @@ const Backup = (() => {
     else if (b.dataset.to) heroAct("raise", null, +b.dataset.to);
     else if ("raiseTo" in b.dataset) heroAct("raise", null, bt.raiseTo);
     else if (b.dataset.nudge) $("bt-slide").value = toSlide(setRaise(bt.raiseTo + b.dataset.nudge * bt.g.bb / 2), bt.raiseTo);
+    else if ("tell" in b.dataset) { bt.tell = !bt.tell; renderBattle(); $("bt-panel").querySelector("[data-tell]")?.focus({ preventScroll: true }); }
     else if ("lab" in b.dataset) analyzeHand();
     else if (b.dataset.leakAt) analyzeHand(bt.g.log[b.dataset.leakAt]);
     else if ("skip" in b.dataset) skipToEnd();
@@ -5478,7 +5490,12 @@ const Backup = (() => {
   }
   if (["sng", "ring"].includes(prefs.botMode)) setMode(prefs.botMode);
   $("bt-badges").addEventListener("click", () => { Store.setBattle({ badges: !Store.battle.badges }); renderBattle(); });
-  $("bt-hint").addEventListener("click", () => { Store.setBattle({ hint: !Store.battle.hint }); renderBattle(); });
+  $("bt-hint").addEventListener("click", () => {
+    const on = !hintOn(); // 싯앤고에서 접혀 있으면 힌트를 끄지 않고 펼친다
+    Store.setBattle({ hint: on });
+    bt.tell = on;
+    renderBattle();
+  });
   $("lab-close").addEventListener("click", closeLab);
   $("tab-battle").addEventListener("click", () => { if (state.tab === "battle") return; state.review = null; state.tab = "battle"; setView(); });
   addEventListener("keydown", e => {
