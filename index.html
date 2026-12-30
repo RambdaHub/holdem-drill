@@ -5954,7 +5954,7 @@ const Backup = (() => {
   const fl = { q: null, answered: false, shownAt: 0 };
   const acc = s => s.total ? Math.round(s.ok / s.total * 100) + "%" : "–";
 
-  /** 상세 해설 상자. 정답이면 접어 두고, 실수나 차선이면 펼친다. */
+  /** 상세 해설 상자. 프리플랍과 플랍은 정답이면 접고 실수나 차선이면 펼친다. 턴·리버는 늘 접어 둔다. */
   const deepHTML = (d, open) => `<details class="deep" ${open ? "open" : ""}><summary>상세 해설</summary><dl>${d.steps.map(x => `<dt>${x.title}</dt><dd>${x.text}</dd>`).join("")}${d.tip ? `<div class="tip"><b>비슷한 핸드</b> ${d.tip}</div>` : ""}</dl></details>`;
   /** 해설이 길 때 내 카드(와 보드)는 남기고 위쪽 자리만 밀어 올린다. part = 가릴 테이블 높이 비율 */
   function revealDeep(mainId, tableId, part) { $(mainId).scrollTop = $(tableId).offsetHeight * part; }
@@ -6099,9 +6099,8 @@ const Backup = (() => {
       <div class="marks">${TurnRiver.ACTIONS[q.mode].map(a => { const r = TurnRiver.verdictOf(q, a); return `<span class="${r} ${a === action ? "me" : ""}"><b>${TurnRiver.LABEL[a]}</b>${mark[r]}${a === action ? ", 선택" : ""}</span>`; }).join("")}</div>
       ${v === "Optimal" ? `<p class="why">${TurnRiver.explain(q, action)}</p>` : ""}
       <div class="trio">${cells.map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join("")}</div>
-      ${deepHTML(deep, v !== "Optimal")}
+      ${deepHTML(deep, false)}
       ${goRow("data-tr-next", event)}`;
-    if (v !== "Optimal") revealDeep("tr-drill", "tr-table", 0.2);
     renderTRStats();
   }
 
