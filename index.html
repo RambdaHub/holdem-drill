@@ -160,15 +160,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .me-row input{flex:1;min-width:0;height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);color:var(--ink);font-family:inherit;font-weight:600;font-size:17px}
 #home h2{font-size:16px;font-weight:600;line-height:1.35;color:var(--ink);margin:18px 0 8px}
 #home h2 span{margin-left:4px;font-size:14px;font-weight:500;color:var(--dim)}
-.mode{width:100%;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:1px 12px;align-items:center;text-align:left;padding:10px 14px 10px 12px;border-radius:16px;margin-bottom:8px;min-height:74px;background:var(--panel)}
-.mode strong{grid-column:2;align-self:end;font-size:19px;line-height:1.25}
-.mode small{grid-column:2;align-self:start;font-size:14px;line-height:1.35;color:var(--dim);word-break:keep-all}
-.mode .tag{grid-column:3;grid-row:1/3;min-width:52px;text-align:center;font-size:20px;line-height:1.15;font-weight:700;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
-.mode .tag i{display:block;font-style:normal;font-size:13px;font-weight:500;color:var(--dim)}
-.mode .tag.new{padding:6px 10px;border-radius:12px;background:var(--ink);color:#1b1320;font-size:15px}
 #go-preflop{background:radial-gradient(ellipse at 20% 20%,#5c3569,var(--felt) 75%);box-shadow:inset 0 0 0 2px #6a4877}
-#go-preflop small,#go-preflop .tag i{color:#dccbe4}
-.fan{grid-row:1/3;display:flex;justify-content:center}
+.drills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mode{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:88px;padding:12px 6px 10px;border-radius:16px;background:var(--panel)}
+.mode strong{font-size:17px;line-height:1.25;white-space:nowrap}
+.fan{display:flex;justify-content:center}
 .fan .mc{width:27px;height:38px;padding:3px 0 0 3px;border-radius:5px;place-content:start;font-size:14px;line-height:15px;box-shadow:0 2px 0 #1d1223;rotate:var(--r)}
 .fan .mc+.mc{margin-left:var(--lap)}
 .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -179,12 +175,13 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #go-log{width:100%;min-height:46px;margin-top:8px;padding:0 14px;border-radius:14px;background:var(--felt);display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600}
 #go-log em{font-style:normal;color:var(--mix);font-variant-numeric:tabular-nums}#go-log em::after{content:"→";margin-left:8px;color:var(--ink)}
 .mode:active,.tools button:active,#go-log:active{transform:translateY(2px)}
-@media(max-width:340px){.mode{grid-template-columns:42px minmax(0,1fr) auto;gap:1px 9px;padding-left:9px;padding-right:9px}.mode small{font-size:13px;letter-spacing:-.02em}.mode .tag{min-width:44px}.fan .mc{width:22px;height:32px;padding:2px 0 0 2px;font-size:12px;line-height:13px}.fan .mc+.mc{margin-left:calc(var(--lap) + 2px)}.tools button{padding-left:9px;padding-right:9px}.tools strong{font-size:16px;letter-spacing:-.04em}.tools.play em{font-size:13px;letter-spacing:-.03em}.tools span{font-size:13px;letter-spacing:-.05em}}
+@media(max-width:340px){.mode strong{font-size:16px;letter-spacing:-.04em}.fan .mc{width:22px;height:32px;padding:2px 0 0 2px;font-size:12px;line-height:13px}.fan .mc+.mc{margin-left:calc(var(--lap) + 2px)}.tools button{padding-left:9px;padding-right:9px}.tools strong{font-size:16px;letter-spacing:-.04em}.tools.play em{font-size:13px;letter-spacing:-.03em}.tools span{font-size:13px;letter-spacing:-.05em}}
 @media(max-width:400px){.tools.play button{padding-left:10px;padding-right:8px}.tools.play span{font-size:13px;letter-spacing:-.04em}}
-@media(max-width:380px){.tools.play span{letter-spacing:-.055em}.mode{column-gap:10px}.mode small{letter-spacing:-.02em}}
+@media(max-width:380px){.tools.play span{letter-spacing:-.055em}}
 @media(max-width:360px){#home .wide{display:none}}
-@media(max-height:700px){.brand{font-size:24px}.me-row{margin-top:0}#home{padding-bottom:max(8px,env(safe-area-inset-bottom))}#home h2{margin:8px 0 4px;font-size:15px}.mode{min-height:58px;padding-top:6px;padding-bottom:6px;margin-bottom:6px}.mode strong{font-size:17px}.tools button{min-height:54px;padding-top:6px;padding-bottom:6px}.tools span{line-height:1.2}#go-log{min-height:44px;margin-top:6px}}
-@media(max-height:600px){#home{padding-bottom:4px}#home h2{margin:5px 0 3px}.mode{min-height:52px;padding-top:3px;padding-bottom:3px;margin-bottom:5px}.tools{gap:6px}.tools button{min-height:49px;padding-top:5px;padding-bottom:5px}#go-log{margin-top:5px}}
+@media(max-height:840px){#home h2{margin:10px 0 5px}.mode{min-height:80px;gap:7px;padding-top:9px;padding-bottom:8px}.tools button{padding-top:8px;padding-bottom:8px}}
+@media(max-height:760px){.brand{font-size:24px}.me-row{margin-top:0}#home{padding-bottom:max(8px,env(safe-area-inset-bottom))}#home h2{margin:8px 0 4px;font-size:15px}.mode{min-height:74px;gap:6px;padding-top:8px;padding-bottom:7px}.tools button{min-height:54px;padding-top:6px;padding-bottom:6px}.tools span{line-height:1.2}#go-log{min-height:44px;margin-top:6px}}
+@media(max-height:600px){#home{padding-bottom:4px}#home h2{margin:5px 0 3px}.mode{min-height:66px;gap:4px;padding-top:6px;padding-bottom:5px}.tools{gap:6px}.tools button{min-height:49px;padding-top:5px;padding-bottom:5px}#go-log{margin-top:5px}}
 </style>
 <style>
 #goal{margin:8px 0 2px;padding:10px 12px 4px;border-radius:16px;background:var(--panel)}
@@ -234,9 +231,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   <form class="me-row" id="me-form" autocomplete="off" hidden><input id="me-name" type="text" maxlength="8" placeholder="이름 (최대 8자)" aria-label="내 이름" enterkeyhint="done" autocapitalize="off" spellcheck="false"><button type="submit">저장</button><button type="button" id="me-cancel">취소</button></form>
   <section id="goal" aria-label="오늘의 목표"></section>
   <h2>드릴 <span>연습</span></h2>
-  <button class="mode" id="go-preflop"><span class="fan" id="home-cards" aria-hidden="true"></span><strong>프리플랍</strong><small>RFI · vs 오픈 · vs 3벳</small><span class="tag" id="home-acc">시작</span></button>
-  <button class="mode" id="go-flop"><span class="fan" aria-hidden="true"></span><strong>플랍</strong><small>C-Bet · 드로우 · 보드<span class="wide"> 텍스처</span></small><span class="tag" id="home-flop">시작</span></button>
-  <button class="mode" id="go-turn"><span class="fan" aria-hidden="true"></span><strong>턴 · 리버</strong><small>팟 오즈 · 배럴 · 블러프 캐처</small><span class="tag" id="home-tr">시작</span></button>
+  <div class="drills">
+    <button class="mode" id="go-preflop"><span class="fan" id="home-cards" aria-hidden="true"></span><strong>프리플랍</strong></button>
+    <button class="mode" id="go-flop"><span class="fan" aria-hidden="true"></span><strong>플랍</strong></button>
+    <button class="mode" id="go-turn"><span class="fan" aria-hidden="true"></span><strong>턴 · 리버</strong></button>
+  </div>
   <h2>실전 <span>봇 대전</span></h2>
   <div class="tools play">
     <button id="go-battle"><strong>스팟 연습</strong><span><span class="wide">100bb </span>프리플랍</span><em id="home-hands"></em></button>
@@ -4174,10 +4173,6 @@ const Goals = (() => {
     $("me-btn").textContent = cleanName(prefs.myName) || "이름 정하기";
     $("me-btn").setAttribute("aria-label", cleanName(prefs.myName) ? `내 이름 ${cleanName(prefs.myName)}, 바꾸기` : "이름 정하기");
     editName(false);
-    for (const [id, x] of [["home-acc", Store.stats], ["home-flop", Flop.stats], ["home-tr", TurnRiver.stats]]) {
-      $(id).innerHTML = x.total ? `<i>정답률</i>${acc(x)}` : "시작";
-      $(id).classList.toggle("new", !x.total);
-    }
     $("home-log").textContent = `${SngLog.games.length.toLocaleString()}판`;
     $("home-hands").textContent = `${Store.battle.hands.toLocaleString()}핸드`;
     $("home-ring").textContent = `${Ring.hands.toLocaleString()}핸드`;
