@@ -229,7 +229,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .g-acts button{flex:1;min-height:50px;border-radius:14px;background:var(--felt);font-size:16px;font-weight:600}
 .g-acts .yes{background:var(--ink);color:#1b1320}
 #goal-toast{position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top) + 12px);translate:-50% 0;max-width:calc(100% - 32px);padding:10px 16px;border-radius:14px;background:var(--ok);color:#10281e;font-size:15px;line-height:1.35;font-weight:700;text-align:center;word-break:keep-all;pointer-events:none;box-shadow:0 6px 20px #0008}
-@media(max-width:340px){#goal{padding-left:10px;padding-right:10px}.g-top{gap:6px;font-size:13px}.g-rank{padding:0 6px;font-size:12px}.g-btns button{padding:0 10px}.g-btns{gap:2px}#goal-bar button{padding:0 9px}}
+@media(max-width:340px){#bt-hintbox .advice{white-space:normal}#goal{padding-left:10px;padding-right:10px}.g-top{gap:6px;font-size:13px}.g-rank{padding:0 6px;font-size:12px}.g-btns button{padding:0 10px}.g-btns{gap:2px}#goal-bar button{padding:0 9px}}
 </style>
 <main id="home">
   <div class="me-row" id="me-row"><p class="brand">NutLab</p><button id="me-btn" type="button"></button></div>
@@ -2299,7 +2299,7 @@ const Coach = (() => {
   function hint(g, seat, styles) {
     const p = g.players[seat], l = Game.legal(g, seat), pre = g.street === "preflop";
     const foes = Game.alive(g).filter(o => o.seat !== seat);
-    const odds = l.toCall ? `팟 오즈: ${Math.round(l.toCall / g.bb * 10) / 10}bb 콜에 필요 에퀴티 ${Math.round(l.odds * 100)}%` : "팟 오즈: 콜 비용 없음";
+    const odds = l.toCall ? `팟 오즈: ${Math.round(l.toCall / g.bb * 10) / 10}bb 콜, 손익분기 ${Math.round(l.odds * 100)}%` : "팟 오즈: 콜 비용 없음";
     let hand;
     if (pre) {
       const h = Engine.normalizeHand(...p.hole);
@@ -2321,16 +2321,16 @@ const Coach = (() => {
   function potOdds(hs, boardSize, pot, bet) {
     if (!bet) return { need: 0, tone: "", title: "콜 비용이 없다", text: "상대 벳을 입력하면 팟 오즈를 계산한다." };
     const p = x => (Math.round(x * 1000) / 10) + "%", bb = x => (Math.round(x * 10) / 10) + "bb";
-    const need = bet / (pot + 2 * bet), hit = hs.hitChance, title = `팟 오즈: 필요 에퀴티 ${p(need)}`;
+    const need = bet / (pot + 2 * bet), hit = hs.hitChance, title = `팟 오즈: 손익분기 ${p(need)}`;
     if (boardSize === 5) return { need, tone: "warn", title, text: "리버라 더 받을 카드가 없다. 지금 족보로 이 비율 이상 이겨야 콜이 이득이다." };
     if (!hs.outs) return hs.group === "air"
       ? { need, tone: "warn", title, text: "페어도 드로우도 없다. 하이카드만으로 이 비율 이상 이겨야 콜이 이득이다." }
       : { need, tone: "warn", title, text: "노릴 드로우가 없다. 지금 족보로 이 비율 이상 이긴다고 볼 때만 콜이 이득이다." };
     const made = hs.level !== "none" ? " 지금 페어 이상으로 이기는 몫은 뺀 계산이라 실제로는 더 유리하다." : "";
-    if (hit >= need) return { need, tone: "good", title, text: `다음 카드 적중 ${p(hit)}가 더 높다. 맞혀서 이긴다면 직접 오즈만으로 콜이 이득이다.${made}` };
+    if (hit >= need) return { need, tone: "good", title, text: `아웃츠 확률 ${p(hit)}가 더 높다. 맞혀서 이긴다면 직접 오즈만으로 콜이 이득이다.${made}` };
     // 본전: 적중 × (팟 + 벳 + 추가 수익) = 실패 × 콜
     const extra = bet * (1 - hit) / hit - (pot + bet);
-    return { need, tone: made ? "warn" : extra <= pot + 2 * bet ? "warn" : "poor", title, text: `다음 카드 적중 ${p(hit)}로는 직접 오즈가 부족하다. 맞혔을 때 평균 ${bb(extra)}를 더 따내야 본전이다(내재 오즈).${made}` };
+    return { need, tone: made ? "warn" : extra <= pot + 2 * bet ? "warn" : "poor", title, text: `아웃츠 확률 ${p(hit)}로는 직접 오즈가 부족하다. 맞혔을 때 평균 ${bb(extra)}를 더 따내야 본전이다(내재 오즈).${made}` };
   }
 
   /** 에퀴티와 필요 에퀴티 비교. 차이가 3%p나 시뮬레이션 오차 이내면 경계선으로 본다. */
@@ -2338,7 +2338,7 @@ const Coach = (() => {
     if (!need) return { tone: "", badge: "콜 비용 없음", text: "상대 벳을 입력하면 콜이 이득인지 비교한다." };
     const diff = equity - need, points = (Math.round(Math.abs(diff) * 1000) / 10).toFixed(1), p = (Math.round(need * 1000) / 10) + "%";
     const close = Math.abs(diff) <= Math.max(0.03, margin);
-    return { tone: close ? "warn" : diff > 0 ? "good" : "poor", badge: close ? "경계선" : diff > 0 ? "콜 +EV" : "폴드 권장", text: `필요 ${p}보다 ${diff >= 0 ? "+" : "−"}${points}%p` };
+    return { tone: close ? "warn" : diff > 0 ? "good" : "poor", badge: close ? "경계선" : diff > 0 ? "콜 +EV" : "폴드 권장", text: `손익분기 ${p}보다 ${diff >= 0 ? "+" : "−"}${points}%p` };
   }
   /* ── 상세 해설 (프리플랍 드릴) ─────────────────────────────── */
   const AFTER_FLOP = ["SB", "BB", "UTG", "HJ", "CO", "BTN"]; // 플랍 이후 액션 순서
@@ -2783,9 +2783,9 @@ const TurnRiver = (() => {
       const gap = r1(Math.abs(q.gap) * 100), foe = q.bluffShare < 0.01 ? `${q.foe}는 블러프를 거의 하지 않는다고 봤다.` : `${q.foe}의 벳 전체에서 블러프가 차지하는 비중은 약 ${Math.round(q.bluffShare * 100)}%로 봤다.`;
       const s = strategy(q), raiseNo = action === "raise" && v === "Blunder" ? "레이즈하면 약한 핸드는 접고 강한 핸드만 남는다. " : "";
       if (s.best[0] === "raise") return (action === "fold" ? "이 핸드를 접으면 큰 손해다. " : action === "call" ? "콜도 가능하지만 밸류를 덜 받는다. " : "") + danger + `추정 에퀴티가 ${p1(q.equity)}라 상대의 밸류 벳에도 대부분 앞선다. 레이즈로 팟을 키운다.`;
-      if (!s.best.length) return raiseNo + `필요 ${p1(q.need)}와 추정 에퀴티 ${p1(q.equity)}의 차이가 ${gap}%p뿐인 경계선이다. 콜과 폴드 모두 괜찮다. ${foe}`;
-      if (s.best[0] === "call") return raiseNo + (action === "raise" && !raiseNo ? "세미 블러프 레이즈도 가능하다. " : "") + `필요 ${p1(q.need)}보다 에퀴티가 ${gap}%p 높아 장기적으로 콜이 이득이다. ${foe}`;
-      return raiseNo + (action === "call" && v === "Acceptable" ? `맞혔을 때 평균 ${r1(q.extra)}bb만 더 따내면 본전이라 콜도 가능하다. ` : "") + danger + `필요 ${p1(q.need)}보다 에퀴티가 ${gap}%p 낮아 콜할수록 손해다. ${foe}`;
+      if (!s.best.length) return raiseNo + `손익분기 ${p1(q.need)}와 추정 에퀴티 ${p1(q.equity)}의 차이가 ${gap}%p뿐인 경계선이다. 콜과 폴드 모두 괜찮다. ${foe}`;
+      if (s.best[0] === "call") return raiseNo + (action === "raise" && !raiseNo ? "세미 블러프 레이즈도 가능하다. " : "") + `손익분기 ${p1(q.need)}보다 에퀴티가 ${gap}%p 높아 장기적으로 콜이 이득이다. ${foe}`;
+      return raiseNo + (action === "call" && v === "Acceptable" ? `맞혔을 때 평균 ${r1(q.extra)}bb만 더 따내면 본전이라 콜도 가능하다. ` : "") + danger + `손익분기 ${p1(q.need)}보다 에퀴티가 ${gap}%p 낮아 콜할수록 손해다. ${foe}`;
     }
     const river = q.street === "river";
     let lead = "", why;
@@ -2933,12 +2933,12 @@ const Detail = (() => {
   /** Blunder의 습관 유형 */
   function mistakeType(q, action) {
     if (moduleOf(q).verdictOf(q, action) !== "Blunder") return "";
-    if (q.mode === "face") return action === "fold" ? "과한 폴드" : action === "raise" ? "무리한 레이즈" : q.kind === "draw" || q.kind === "air" ? "팟 오즈 무시" : "질 핸드로 콜";
-    if (action === "check") return q.street === "river" ? "밸류 놓침" : "공짜 카드 허용";
-    if (q.kind === "strong") return "과한 사이징";
-    if (q.kind === "draw") return "힘없는 세미 블러프";
-    if (q.kind === "air") return action === "bet33" ? "힘없는 블러프" : "무리한 블러프";
-    return "과한 밸류";
+    if (q.mode === "face") return action === "fold" ? "Overfold" : action === "raise" ? "Bad Raise" : q.kind === "draw" || q.kind === "air" ? "Ignored Odds" : "Bad Call";
+    if (action === "check") return q.street === "river" ? "Missed Value" : "Free Card";
+    if (q.kind === "strong") return "Wrong Size";
+    if (q.kind === "draw") return "Weak Semi-Bluff";
+    if (q.kind === "air") return action === "bet33" ? "Weak Bluff" : "Bad Bluff";
+    return "Thin Value";
   }
 
   /** 고른 액션이 어떤 결과로 이어지는지 */
@@ -2962,7 +2962,7 @@ const Detail = (() => {
     }
     if (best === "check") return q.kind === "air" ? "체크하면 이길 가능성이 낮은 팟에 돈을 더 쓰지 않는다." : q.kind === "draw" ? "체크하면 레이즈를 맞고 드로우를 버리는 일을 피하고, 싸게 다음 카드를 볼 수 있다." : "체크하면 지는 핸드에 돈을 덜 잃고, 상대의 블러프를 끌어내며 쇼다운까지 갈 수 있다.";
     if (q.kind === "strong") return best === "bet33" ? `33%에는 미들페어와 로우페어까지 콜하고, 그렇게 콜하는 핸드의 약 ${pc(v.small)}에 앞선다.`
-      : q.street === "river" ? `75%에 콜하는 핸드의 약 ${pc(v.big)}에 앞서 있어 크게 받을수록 이득이다.` : "75% 벳에 콜하려면 30%의 에퀴티가 필요하다. 플러시 드로우의 다음 카드 적중률은 약 19%라 상대가 손해를 보며 따라온다.";
+      : q.street === "river" ? `75%에 콜하는 핸드의 약 ${pc(v.big)}에 앞서 있어 크게 받을수록 이득이다.` : "75% 벳에 콜하려면 30%의 에퀴티가 필요하다. 플러시 드로우의 아웃츠 확률은 약 19%라 상대가 손해를 보며 따라온다.";
     if (q.kind === "draw") return `접으면 바로 이기고, 콜을 받아도 다음 카드에 ${p1(q.hs.hitChance)}로 맞힌다. 두 가지 길로 이기는 세미 블러프다.`;
     if (best === "bet33") return `상대 레인지의 약 ${pc(v.air)}가 페어도 드로우도 없다. 33% 벳은 25%만 접어도 본전이라 적은 돈으로 팟을 자주 가져온다.`;
     return "겁줄 카드가 떨어진 순간이라, 상대가 약한 페어로 큰 벳을 받기 부담스럽다. 75% 벳은 43% 접으면 본전이다.";
@@ -2981,9 +2981,9 @@ const Detail = (() => {
   }
   function numbers(q) {
     const hs = q.hs, out = [], left = 5 - q.board.length;
-    if (left) out.push(hs.outs ? `아웃 ${hs.outs}장, 다음 카드 적중 ${p1(hs.hitChance)}${left === 2 ? `, 리버까지 ${p1(Engine.hitByRiver(hs.outs, 3))}` : ""}` : "노릴 드로우 아웃은 없다");
+    if (left) out.push(hs.outs ? `아웃 ${hs.outs}장, 아웃츠 확률 ${p1(hs.hitChance)}${left === 2 ? `, 리버까지 ${p1(Engine.hitByRiver(hs.outs, 3))}` : ""}` : "노릴 드로우 아웃은 없다");
     if (q.mode === "face") {
-      out.push(`팟 ${q.pot}bb에 ${q.bet}bb 벳이라 필요 에퀴티 ${p1(q.need)}`);
+      out.push(`팟 ${q.pot}bb에 ${q.bet}bb 벳이라 손익분기 ${p1(q.need)}`);
       out.push(rangeText(q, left));
       if (left && hs.outs && q.gap < 0) out.push(q.hit >= q.need ? "적중 확률이 더 높아 직접 오즈가 맞는다" : `직접 오즈로는 ${p1(q.need - q.hit)}p 모자라, 맞혔을 때 평균 ${Math.round(q.extra * 10) / 10}bb를 더 받아야 본전`);
       if (!left) out.push(`이 벳에 너무 자주 접지 않으려면 전체 레인지의 ${pc(q.pot / (q.pot + q.bet))}는 버텨야 한다(최소 방어 빈도)`);
@@ -3950,7 +3950,7 @@ const Goals = (() => {
     }
   }
   /** 팟 + 필요 에퀴티 + SPR. spr과 need는 없으면 null */
-  const potHTML = (pot, spr, need, mdf) => `<div class="pot">팟 <b>${pot}</b>bb${need ? `<small>${mdf ? `필요 ${Math.round(need * 100)}% · MDF ${Math.round(mdf * 100)}%` : `필요 에퀴티 ${Math.round(need * 100)}%`}</small>` : ""}</div>${spr === null ? "" : `<div class="spr">SPR ${spr.toFixed(1)}</div>`}`;
+  const potHTML = (pot, spr, need, mdf) => `<div class="pot">팟 <b>${pot}</b>bb${need ? `<small>${mdf ? `손익분기 ${Math.round(need * 100)}% · MDF ${Math.round(mdf * 100)}%` : `손익분기 ${Math.round(need * 100)}%`}</small>` : ""}</div>${spr === null ? "" : `<div class="spr">SPR ${spr.toFixed(1)}</div>`}`;
 
   /* 테이블: 나는 항상 아래, 시계 방향으로 배치 */
   const SEATS = [[50, 95], [12, 68], [14, 24], [50, 7], [86, 24], [88, 68]];
@@ -3966,7 +3966,7 @@ const Goals = (() => {
     P.forEach((p, i) => {
       const slot = (i - me + 6) % 6, bet = sc.bets[p], opened = p === sc.spot.villain;
       const cls = slot === 0 ? "hero" : opened ? "open" : three || i < me ? "out" : "";
-      const sub = opened ? (three ? "3벳" : "오픈") : three || i < me ? "폴드" : "대기";
+      const sub = opened ? (three ? "3-Bet" : "Open") : three || i < me ? "Fold" : "To act";
       html += `<div class="seat ${cls}" style="${at(SEATS[slot])}">${slot === 0 ? `${p} · 나` : `${p}<small>${sub}</small>`}</div>`;
       if (bet) html += `<div class="bet ${opened ? "big" : ""}" style="${at(BETS[slot])}"><i></i>${bet}</div>`;
       if (p === "BTN") html += `<div class="btn-d" style="${at(DEALER[slot])}" aria-label="딜러 버튼">D</div>`;
@@ -3976,9 +3976,9 @@ const Goals = (() => {
 
   function renderQuestion(sc) {
     const s = sc.spot, rfi = s.mode === "rfi", three = s.mode === "vs3bet";
-    const sub = { fold: "접기", call: rfi ? "1bb 림프" : `${sc.owed}bb 추가`, raise: `${s.raiseTo}bb로` };
+    const sub = { fold: "포기", call: rfi ? "1bb 림프" : `${sc.owed}bb 추가`, raise: `${s.raiseTo}bb로` };
     $("panel").innerHTML = `<div class="ask"><h2>${rfi ? `${s.hero}, 아직 아무도 안 들어왔다` : `${s.villain}${["UTG", "BTN"].includes(s.villain) ? "이" : "가"} ${three ? `${s.threeTo}bb로 3벳했다` : `${s.openTo}bb로 오픈했다`}`}</h2>
-      <p>${rfi ? `뒤에 ${5 - Engine.POSITIONS.indexOf(s.hero)}명 남음, 스택 100bb` : `나는 ${s.hero}${three ? ` ${s.openTo}bb 오픈` : ""}, 콜에 필요한 에퀴티 약 ${Math.round(sc.odds * 100)}%`}</p></div>
+      <p>${rfi ? `뒤에 ${5 - Engine.POSITIONS.indexOf(s.hero)}명 남음, 스택 100bb` : `나는 ${s.hero}${three ? ` ${s.openTo}bb 오픈` : ""}, 콜 손익분기 약 ${Math.round(sc.odds * 100)}%`}</p></div>
       <div class="acts">${["fold", "call", "raise"].map(a => s.actions.includes(a)
         ? `<button class="a-${a}" data-act="${a}">${actName(s, a)}<small>${sub[a]}</small></button>`
         : `<button disabled>Limp<small>제외된 전략</small></button>`).join("")}</div>`;
@@ -4098,7 +4098,7 @@ const Goals = (() => {
     const list = PostNotes.leaks();
     if (!list.length) return "";
     return `<h2 class="sub-h">스팟 연습 · 링게임 EV 손실 콜 ${list.length}개</h2><p class="lead">필요 에퀴티보다 10%p 이상 모자랐던 콜이다. 누르면 분석기로 열린다.</p>
-      <ul>${list.map(n => { const hand = Engine.normalizeHand(...PostNotes.cards(n.hand)); return `<li><button class="open-note" data-leak="${n.key}"><strong>${hand}</strong><span><span>${STREET[n.street]}, ${n.hero} vs ${n.villain}${n.foes > 1 ? ` 외 ${n.foes - 1}명` : ""}</span><span><span class="suits">${suitText(n.board)}</span>필요 ${Math.round(n.need * 100)}%, 추정 ${Math.round(n.equity * 100)}%</span></span></button><button class="del" data-del-leak="${n.key}" aria-label="${hand} 삭제">×</button></li>`; }).join("")}</ul>
+      <ul>${list.map(n => { const hand = Engine.normalizeHand(...PostNotes.cards(n.hand)); return `<li><button class="open-note" data-leak="${n.key}"><strong>${hand}</strong><span><span>${STREET[n.street]}, ${n.hero} vs ${n.villain}${n.foes > 1 ? ` 외 ${n.foes - 1}명` : ""}</span><span><span class="suits">${suitText(n.board)}</span>손익분기 ${Math.round(n.need * 100)}%, 추정 ${Math.round(n.equity * 100)}%</span></span></button><button class="del" data-del-leak="${n.key}" aria-label="${hand} 삭제">×</button></li>`; }).join("")}</ul>
       <button class="text-btn" id="clear-leaks">EV 손실 콜 비우기</button>`;
   }
   /** 보드 유형별 오답 수, 큰 실수 수, 평균 손실. 행을 누르면 그 유형만 목록에 남긴다. */
@@ -4422,7 +4422,8 @@ const Goals = (() => {
   const netText = c => (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) / Game.BB + "bb"; // 캐시 누적 손익 (1bb = 10칩 고정)
   const signed = c => (c > 0 ? "+" : c < 0 ? "−" : "") + bbs(Math.abs(c));
   const who = seat => seat === HERO ? myName() || "나" : `${bt.g.players[seat].pos} ${bt.names[seat]}` + (Store.battle.badges ? ` ${bt.styles[seat]}` : "");
-  const actText = e => `${ACT_KO[e.type]}${["bet", "raise"].includes(e.type) ? ` ${bbs(e.to)}` : e.type === "call" ? ` ${bbs(e.toCall)}` : ""}${e.allin ? " (올인)" : ""}`;
+  const ACT_EN = { fold: "Fold", check: "Check", call: "Call", bet: "Bet", raise: "Raise" }; // 테이블과 액션 기록. 문장 속에서는 ACT_KO를 쓴다
+  const actText = e => `${ACT_EN[e.type]}${["bet", "raise"].includes(e.type) ? ` ${bbs(e.to)}` : e.type === "call" ? ` ${bbs(e.toCall)}` : ""}${e.allin ? " (All-in)" : ""}`;
 
   function newHand() {
     if (bt.mode === "sng") {
@@ -4471,7 +4472,7 @@ const Goals = (() => {
         : g.currentBet * (g.raises > 1 ? 2.3 : Game.inPosition(g, me.pos, last.pos) ? 3.2 : 4.4);
     }
     return [pre ? { name: "표준", to: Game.clampTo(l, Math.round(standard / (g.bb / 2)) * (g.bb / 2)) } : { name: "33%", to: pct(1 / 3) },
-      { name: "50%", to: pct(0.5) }, { name: "75%", to: pct(0.75) }, { name: "Pot", to: pct(1) }, { name: "올인", to: l.maxTo }];
+      { name: "50%", to: pct(0.5) }, { name: "75%", to: pct(0.75) }, { name: "Pot", to: pct(1) }, { name: "All-in", to: l.maxTo }];
   }
 
   /** 사이즈 선택 화면 열기/닫기. turnAt을 새로 찍어, 연타가 새로 뜬 버튼에 눌리는 것을 막는다. */
@@ -4492,7 +4493,7 @@ const Goals = (() => {
     if (b) b.textContent = raiseText(l);
     return l;
   }
-  const raiseText = l => `${bt.raiseTo === l.maxTo ? "올인" : bt.g.currentBet ? "Raise" : "Bet"} ${bbs(bt.raiseTo)}`;
+  const raiseText = l => `${bt.raiseTo === l.maxTo ? "All-in" : bt.g.currentBet ? "Raise" : "Bet"} ${bbs(bt.raiseTo)}`;
   /** type = "fold" | "call" | "raise". raise는 sizeOptions의 몇 번째 사이즈인지(size) 또는 총 베팅액(to, 칩)을 받는다. */
   function heroAct(type, size, to) {
     const g = bt.g;
@@ -4741,7 +4742,7 @@ const Goals = (() => {
       const spot = Ranges.byId[b.spotId], hand = Engine.normalizeHand(...g.players[HERO].hole);
       if (b.call) {
         const c = b.call, say = act === "fold" ? (x.grade !== "good" ? "콜할 만큼 높아 접기 아깝다" : c.share > 35 ? "거의 같아 접어도 된다" : "모자라니 접는 게 맞다") : x.grade !== "good" ? "콜하기에 모자라다" : c.share < 65 ? "거의 같아 콜해도 된다" : "콜하기에 충분하다";
-        return `${hand}, 필요 에퀴티 ${pct(c.need)}, ${c.foe}의 올인 레인지(상위 약 ${Math.round(c.width)}%)${c.others ? ` 외 ${c.others}명` : ""} 상대로 추정 ${pct(c.eq)}. ${say}.`;
+        return `${hand}, 손익분기 ${pct(c.need)}, ${c.foe}의 올인 레인지(상위 약 ${Math.round(c.width)}%)${c.others ? ` 외 ${c.others}명` : ""} 상대로 추정 ${pct(c.eq)}. ${say}.`;
       }
       if (b.kind === "jam") return `${hand}(상위 약 ${Math.max(1, Math.round(Engine.PERCENTILE[hand]))}%), ${e.pos} ${Math.round(b.depth * 10) / 10}bb. ${b.last ? `${b.last.pos} 레이즈에 이어 갈` : "올인할"} 만한 핸드는 상위 약 ${Math.round(b.width)}%까지다.`;
       if (b.kind === "limp") {
@@ -4756,7 +4757,7 @@ const Goals = (() => {
       const say = act === "fold" ? (bad ? "콜할 만큼 높아 접기 아깝다" : near ? "거의 같아 접어도 된다" : "모자라니 접는 게 맞다")
         : act === "call" ? (bad ? "콜하기에 모자라다" : near ? "거의 같아 콜해도 된다" : gap < 0 ? "조금 모자라지만 드로우가 있다" : good ? "콜하기에 충분하다" : "크게 앞서 레이즈가 더 낫다")
         : good ? "앞서 있어 밸류 레이즈다" : bad ? "레이즈하기에 모자라다" : gap > -0.03 ? "콜은 되지만 레이즈할 만큼 앞서지는 않다" : "모자라지만 드로우가 있다";
-      return `필요 에퀴티 ${pct(x.need)}, 추정 ${pct(x.eq)}. ${say}.`;
+      return `손익분기 ${pct(x.need)}, 추정 ${pct(x.eq)}. ${say}.`;
     }
     const est = estScene(g, e);
     if (est) {
@@ -4886,7 +4887,7 @@ const Goals = (() => {
       ${card("드릴 정답률", rateOf(all[0], all[1]), dv, "점 하나가 10문제예요.", all[1] ? "앞으로 푸는 드릴부터 10문제마다 추이가 쌓여요." : EMPTY)}
       ${card("봇과 연습, 좋음 비율", rateOf(sum[0], sum[1]), bv, `최근 ${bv.length}게임이에요.`, EMPTY)}
       <div class="box"><h3>내 집중 과제</h3>${top2 ? `<p class="rep-say" style="font-size:21px">${TASK[top2[0]][0]}<small>${TASK[top2[0]][1]} (${top ? "이번 게임" : "누적"} ${top2[1]}번)</small></p>` : `<p class="note">${EMPTY}</p>`}</div>
-      ${best ? `<button class="box link" data-open="${best.i}"><span>잘한 플레이<strong>${best.h.no}번 핸드, ${actKo(best.a)}</strong>${best.a.eq !== undefined ? `필요 ${Math.round(best.a.need * 100)}%에 추정 에퀴티 ${Math.round(best.a.eq * 100)}%였어요.` : "최적 선택이었어요."}</span></button>` : `<div class="box"><h3>잘한 플레이</h3><p class="note">${EMPTY}</p></div>`}
+      ${best ? `<button class="box link" data-open="${best.i}"><span>잘한 플레이<strong>${best.h.no}번 핸드, ${actKo(best.a)}</strong>${best.a.eq !== undefined ? `손익분기 ${Math.round(best.a.need * 100)}%에 추정 에퀴티 ${Math.round(best.a.eq * 100)}%였어요.` : "최적 선택이었어요."}</span></button>` : `<div class="box"><h3>잘한 플레이</h3><p class="note">${EMPTY}</p></div>`}
       <div class="box"><h3>배울 수 있는 실수</h3><p class="note">오답 노트와 이번 게임에서 센 횟수예요. 누르면 핸드를 볼 수 있어요.</p>
         <ul class="errs">${Object.entries(PlayGrade.TYPES).map(([k, name]) => { const n = errCount(errs[k]); return `<li><button data-type="${k}" ${n ? "" : "disabled"}><span class="row1"><span>${name}</span><b style="font-size:16px">${n}</b></span>${gauge(n / most * 100, "slip")}</button></li>`; }).join("")}</ul></div>
       <div class="box"><h3>스트리트별 좋은 선택</h3>
@@ -5319,7 +5320,7 @@ const Goals = (() => {
       <div class="sng-head"><span class="mcs" role="img" aria-label="내 카드 ${h.hand}">${mini(h.hand)}</span>${h.board ? `<span class="mcs brd" role="img" aria-label="보드 ${h.board}">${mini(h.board)}</span>` : `<span class="zero">플랍 전 종료</span>`}${netBB(h.net)}</div>
       ${shownHTML(h)}
       ${h.acts.length ? `<ol class="sng-acts">${h.acts.map(a => {
-        const [name, sign] = GRADE_KO[a.grade] || [], notes = [Number.isFinite(a.eq) && Number.isFinite(a.need) ? `추정 ${pct(a.eq)} vs 필요 ${pct(a.need)}` : "", ["slip", "miss"].includes(a.grade) && PlayGrade.TYPES[a.type] || ""].filter(Boolean);
+        const [name, sign] = GRADE_KO[a.grade] || [], notes = [Number.isFinite(a.eq) && Number.isFinite(a.need) ? `추정 ${pct(a.eq)} vs 손익분기 ${pct(a.need)}` : "", ["slip", "miss"].includes(a.grade) && PlayGrade.TYPES[a.type] || ""].filter(Boolean);
         return `<li><span class="when">${STREET_KO4[a.street]}</span><span class="did"><b>${ACT_KO[a.act] || ""}${["bet", "raise"].includes(a.act) && Number.isFinite(a.to) ? ` ${a.to}bb` : ""}</b>${notes.length ? `<small>${notes.join("<br>")}</small>` : ""}</span><span class="mark">${name ? `<i class="mk ${a.grade}" aria-hidden="true">${sign}</i>${name}` : "채점 제외"}</span></li>`;
       }).join("")}</ol>` : `<p class="msg">내가 결정할 차례가 없이 끝난 핸드다.</p>`}
       <div class="hand-story"><h3>이 핸드 분석</h3><p>${storyText(h)}</p></div>
@@ -5458,13 +5459,13 @@ const Goals = (() => {
       if (i !== HERO && !bt.names[i]) return; // 싯앤고 3~5인의 빈 자리
       const me = i === HERO, won = res?.winners.includes(i);
       const cls = [me ? "hero" : p.gone || (g.over && !p.stack) ? "out lost" : p.folded ? "out" : won ? "won" : p.last === "raise" || p.last === "bet" ? "open" : "", !g.over && g.toAct === i ? "turn" : ""].join(" ");
-      const line = p.gone || (g.over && !p.stack) ? (bt.mode === "ring" ? "0" : "탈락") : p.allin && !g.over && !p.folded ? "올인" : stackText(p.stack); // 폴드해도 남은 스택은 계속 보여 준다
+      const line = p.gone || (g.over && !p.stack) ? (bt.mode === "ring" ? "0" : "Out") : p.allin && !g.over && !p.folded ? "All-in" : stackText(p.stack); // 폴드해도 남은 스택은 계속 보여 준다
       const cards = !me && res?.showdown && !p.folded ? `<div class="mini ${["", "", "outl", "side", "outr", ""][i]}">${p.hole.map(show).join("")}</div>` : "";
       // 이름이 있으면 이름표가 길어지므로 딜러 버튼은 이름표 왼쪽 끝에 붙인다. 내 베팅은 늘 카드 위 중앙에 놓는다
       const named = me && !!myName();
-      const bet = !g.over && (p.bet || p.last === "check") ? `<div class="bet ${p.last === "raise" || p.last === "bet" ? "big" : ""}" data-seat="${i}" style="${at(BT_BETS[i])};--y:${BT_BETS[i][1]}%">${p.bet ? `${chipsHTML(betChips(inBB(p.bet)))}${inBB(p.bet)}` : "체크"}</div>` : "";
+      const bet = !g.over && (p.bet || p.last === "check") ? `<div class="bet ${p.last === "raise" || p.last === "bet" ? "big" : ""}" data-seat="${i}" style="${at(BT_BETS[i])};--y:${BT_BETS[i][1]}%">${p.bet ? `${chipsHTML(betChips(inBB(p.bet)))}${inBB(p.bet)}` : "Check"}</div>` : "";
       const dealer = i === g.button ? `<div class="btn-d" ${named ? "" : `style="${at(BT_DEALER[i])}"`} aria-label="딜러 버튼">D</div>` : "";
-      html += `<div class="seat ${cls}" style="${at(SEATS[i])}">${me ? `${myName() && `<b>${myName()}</b> `}<b class="pos">${p.pos}</b> · ${bt.mode === "sng" && g.over && !p.stack ? "탈락" : stackText(p.stack)}${named ? dealer : ""}` : `<span class="${bt.names[i].length > 4 ? "long" : ""}">${bt.names[i]}</span>${bt.mode === "ring" ? `<i class="ava" aria-hidden="true">${bt.cast[i].avatar}</i>` : ""}<small><b class="pos">${p.pos || ""}</b> ${line}</small>${p.folded && !p.gone ? `<i class="fold-tag">폴드</i>` : ""}${showBadge && !p.gone ? `<span class="badge ${bt.styles[i]}">${bt.styles[i]}</span>` : ""}`}${cards}</div>`;
+      html += `<div class="seat ${cls}" style="${at(SEATS[i])}">${me ? `${myName() && `<b>${myName()}</b> `}<b class="pos">${p.pos}</b> · ${bt.mode === "sng" && g.over && !p.stack ? "Out" : stackText(p.stack)}${named ? dealer : ""}` : `<span class="${bt.names[i].length > 4 ? "long" : ""}">${bt.names[i]}</span>${bt.mode === "ring" ? `<i class="ava" aria-hidden="true">${bt.cast[i].avatar}</i>` : ""}<small><b class="pos">${p.pos || ""}</b> ${line}</small>${p.folded && !p.gone ? `<i class="fold-tag">Fold</i>` : ""}${showBadge && !p.gone ? `<span class="badge ${bt.styles[i]}">${bt.styles[i]}</span>` : ""}`}${cards}</div>`;
       html += named ? bet : bet + dealer;
     });
     const hero = g.players[HERO];
@@ -5499,7 +5500,7 @@ const Goals = (() => {
     const p = g.players[HERO], l = Game.legal(g, HERO);
     return { street: g.street, seat: HERO, pos: p.pos, toCall: l.toCall, pot: l.pot, facing: g.currentBet > 0, aggressor: g.aggressor, foes: Game.alive(g).length - 1, board: [...g.board], type, to, allin: type === "call" ? l.toCall >= p.stack : type !== "fold" && to >= l.maxTo };
   }
-  const versus = (eq, need) => `추정 ${Math.round(eq * 100)}% vs 필요 ${Math.round(need * 100)}%`;
+  const versus = (eq, need) => `추정 ${Math.round(eq * 100)}% vs 손익분기 ${Math.round(need * 100)}%`;
   function tipPreflop(g) {
     const l = Game.legal(g, HERO), h = Engine.normalizeHand(...g.players[HERO].hole), at = g.log.length, e = draftEntry(g, l.canCheck ? "check" : "fold");
     const deep = g.players.every(p => !p.gone) && g.start[HERO] >= 80 * g.bb && g.start[HERO] <= 150 * g.bb; // heroAct가 spotId를 남기는 조건
@@ -5513,7 +5514,7 @@ const Goals = (() => {
     }
     if (b.kind === "jam" || x?.kind === "push") {
       const go = pushShare(h, b.width ?? x.width);
-      return go >= 50 && l.canRaise ? ["올인", `권장 ${go}%`, true] : ["Fold", `권장 ${100 - go}%`, true];
+      return go >= 50 && l.canRaise ? ["All-in", `권장 ${go}%`, true] : ["Fold", `권장 ${100 - go}%`, true];
     }
     if (spot) {
       const f = spot.table[h], best = Engine.grade(f, spot.actions[0]).best, a = best.find(k => k !== "raise" || l.canRaise) || "call", name = actName(spot, a), est = b.kind !== "table", say = `빈도 ${f[a]}%`;
@@ -5521,7 +5522,7 @@ const Goals = (() => {
     }
     if (!x) return null;
     const { go, raise } = liveShare(x, g.players[HERO].hole);
-    return [raise && l.canRaise ? (x.depth <= 20 ? "올인" : "Raise") : raise || go >= 50 ? "Call" : "Fold", `(${versus(x.eq, x.need)}${!raise && go < 50 && x.eq >= x.need ? ", 여유 부족" : ""})`, false];
+    return [raise && l.canRaise ? (x.depth <= 20 ? "All-in" : "Raise") : raise || go >= 50 ? "Call" : "Fold", `(${versus(x.eq, x.need)}${!raise && go < 50 && x.eq >= x.need ? ", 여유 부족" : ""})`, false];
   }
   function tipPostflop(g) {
     const l = Game.legal(g, HERO), hole = g.players[HERO].hole, test = e => gradeNow({ ...g, log: [...g.log, e] }, e);
@@ -5536,7 +5537,7 @@ const Goals = (() => {
     const base = { hole, board: g.board, pot: inBB(l.pot) }, share = scene ? planShare(PlayGrade.chartFor(scene)) : estPlan({ ...base, multi: check.foes > 1 }).share;
     const bets = l.canRaise ? sizeOptions(g).filter(o => ["33%", "75%"].includes(o.name)).map(o => {
       const e = draftEntry(g, "bet", o.to), size = inBB(o.to); // 채점이 이 크기를 무엇으로 보는지(33% 또는 75%)로 비율을 붙인다
-      return { key: scene ? PlayGrade.chartFor({ ...scene, size }).act : o.name === "33%" ? "bet33" : "bet75", name: o.to >= l.maxTo ? "올인" : `Bet ${o.name}`, e };
+      return { key: scene ? PlayGrade.chartFor({ ...scene, size }).act : o.name === "33%" ? "bet33" : "bet75", name: o.to >= l.maxTo ? "All-in" : `Bet ${o.name}`, e };
     }) : [];
     const big = (share.bet75 || 0) > (share.bet33 || 0); // 75%를 벳할 만큼 스택이 없으면 가능한 가장 큰 벳
     const RANK = { good: 3, okay: 2, slip: 1, miss: 0 }, list = [{ key: "check", name: "Check", e: check }, ...bets].map(o => ({ ...o, rank: RANK[test(o.e).grade] ?? 0, share: Math.round(share[o.key] || 0) }));
@@ -5566,7 +5567,7 @@ const Goals = (() => {
     const canRaise = mine && l.canRaise, picking = canRaise && bt.picking, verb = g.currentBet ? "Raise" : "Bet";
     const title = picking ? `${verb} 크기 선택` : !mine ? "상대 차례" : l.canCheck ? `${Game.STREET_KO[g.street]}, 체크할 수 있다` : `${Game.STREET_KO[g.street]}, 콜 ${bbs(l.toCall)}`;
     if (picking && bt.mode === "ring") {
-      const quick = [0.5, 0.75, 1].map(f => [f + "x", Game.potSize(g, f, l)]).concat([["올인", l.maxTo]]);
+      const quick = [0.5, 0.75, 1].map(f => [f + "x", Game.potSize(g, f, l)]).concat([["All-in", l.maxTo]]);
       $("bt-panel").innerHTML = `<div class="sizer"><div class="quick">${quick.map(([name, to]) => `<button data-to="${to}">${name}<small>${bbs(to)}</small></button>`).join("")}</div>
         <div class="slide"><button data-nudge="-1" aria-label="0.5bb 줄이기">−</button><input id="bt-slide" type="range" min="0" max="100" step="0.5" value="${toSlide(l, bt.raiseTo)}" aria-label="베팅 크기"><button data-nudge="1" aria-label="0.5bb 늘리기">+</button></div>
         <div class="go"><button class="back" data-back>취소</button><button data-raise-to>${raiseText(l)}</button></div></div>`;
@@ -5652,9 +5653,9 @@ const Goals = (() => {
     const winners = winText(g), ring = bt.mode === "ring", broke = ring ? Ring.broke : [];
     const mine = g.log.filter(e => e.seat === HERO);
     const graded = bt.reviews.map(rv => `<li class="graded ${rv.res.verdict}"><span><b>프리플랍 ${rv.res.verdict}</b> <strong>${rv.sc.hand}, ${spotName(rv.sc.spot)}, ${actName(rv.sc.spot, rv.action)}</strong><br>${rv.text}${rv.res.verdict === "Blunder" ? "<br><em>오답 노트에 저장됨</em>" : ""}</span></li>`).join("");
-    const leakRow = ({ entry: e, need, equity }) => `<li class="leak"><span><b>EV 손실 주의</b> <strong>${Game.STREET_KO[e.street]} ${actText(e)}</strong><br><em>${e.strength}, 필요 ${Math.round(need * 100)}%에 추정 에퀴티 ${Math.round(equity * 100)}%</em></span><button class="to-lab" data-leak-at="${g.log.indexOf(e)}">분석</button></li>`;
+    const leakRow = ({ entry: e, need, equity }) => `<li class="leak"><span><b>EV 손실 주의</b> <strong>${Game.STREET_KO[e.street]} ${actText(e)}</strong><br><em>${e.strength}, 손익분기 ${Math.round(need * 100)}%에 추정 에퀴티 ${Math.round(equity * 100)}%</em></span><button class="to-lab" data-leak-at="${g.log.indexOf(e)}">분석</button></li>`;
     const tag = e => { const { grade, pct } = gradeTag(g, e); return `<span class="tag ${grade || "none"}">${grade ? GRADE_KO[grade][0] + (pct === null ? "" : `, ${pct}%`) : "채점 제외"}</span>`; };
-    const rows = mine.map(e => `<li class="st-row"><span>${Game.STREET_KO[e.street]}</span><span><strong>${actText(e)}</strong> <em>${e.strength}, 팟 ${bbs(e.pot)}${e.toCall ? `, 필요 에퀴티 ${Math.round((e.street === "preflop" ? preflopOdds(g, g.log.indexOf(e), e.toCall).need : e.toCall / (e.pot + e.toCall)) * 100)}%` : ""}</em></span>${tag(e)}</li>`).join("");
+    const rows = mine.map(e => `<li class="st-row"><span>${Game.STREET_KO[e.street]}</span><span><strong>${actText(e)}</strong> <em>${e.strength}, 팟 ${bbs(e.pot)}${e.toCall ? `, 손익분기 ${Math.round((e.street === "preflop" ? preflopOdds(g, g.log.indexOf(e), e.toCall).need : e.toCall / (e.pot + e.toCall)) * 100)}%` : ""}</em></span>${tag(e)}</li>`).join("");
     const none = rv || mine.some(e => e.street === "preflop" && gradeEntry(g, e).grade) ? "" : `<li><span>채점</span><em>${mine.length ? bt.ungraded || "프리플랍 레인지 데이터에 없는 상황이라 채점하지 않았다." : "내가 액션하기 전에 핸드가 끝났다."}</em></li>`;
     const review = reviewHTML(g), rise = sheetFor !== g;
     sheetFor = g;
@@ -5795,11 +5796,11 @@ const Goals = (() => {
       why = p >= 50 ? "앞에서 콜만 했고 상위 25% 안의 핸드라, 레이즈로 밸류를 받고 상대를 줄인다." : "앞에서 콜만 해 공짜로 플랍을 볼 수 있으니 체크가 기본이다.";
     } else if (x.kind === "push") {
       const go = pushShare(h, x.width);
-      rows = [["raise", "올인", go], ["call", "Call", 0], ["fold", "Fold", 100 - go]];
+      rows = [["raise", "All-in", go], ["call", "Call", 0], ["fold", "Fold", 100 - go]];
       why = `숏스택은 콜로 칩을 나눠 쓰기보다 올인 아니면 폴드가 기본이다. ${x.foe}의 ${x.what}에 올인으로 맞설 만한 핸드는 상위 약 ${Math.round(x.width)}%까지인데, ${h}는 상위 약 ${rank}%다.`;
     } else {
       const { go, raise } = liveShare(x, lab.hand);
-      rows = [...(x.jam ? [] : [["raise", x.depth <= 20 ? "올인" : "Raise", raise]]), ["call", "Call", raise ? 30 : go], ["fold", "Fold", raise ? 0 : 100 - go]];
+      rows = [...(x.jam ? [] : [["raise", x.depth <= 20 ? "All-in" : "Raise", raise]]), ["call", "Call", raise ? 30 : go], ["fold", "Fold", raise ? 0 : 100 - go]];
       const diff = Math.round(Math.abs(x.eq - x.need) * 100);
       why = `필요 에퀴티는 ${pct(x.need)}다(${x.call}bb를 내고 팟 ${x.pot}bb를 노린다). ${x.foe}의 ${x.what} 레인지를 상위 약 ${Math.round(x.width)}%로 보면${x.others ? `, 함께 들어온 ${x.others}명까지 이길` : ""} ${h}의 승률은 약 ${pct(x.eq)}다. ` +
         (raise ? "크게 앞서 더 밀어붙이는 게 좋다." : go >= 65 ? `${diff}%p 높아 콜이 이득이다.` : go > 35 ? "차이가 작은 경계선이라 콜과 폴드를 섞는다." : x.jam && x.eq >= x.need - 0.005 ? "거의 같지만, 뒤에 남은 사람이 있어 폴드가 낫다." : !diff ? "거의 같지만, 콜 뒤에 플랍부터의 싸움이 남아 폴드가 낫다." : x.eq >= x.need ? `${diff}%p 높지만, 콜 뒤에 플랍부터의 싸움이 남아 폴드가 낫다.` : `${diff}%p 모자라 폴드가 낫다.`) + (x.jam ? " 상대가 올인이라 레이즈는 없다." : "");
@@ -6097,7 +6098,7 @@ const Goals = (() => {
     const { hand, board } = lab, hs = Engine.handStrength(hand, board), tex = Engine.boardTexture(board);
     const made = Engine.evaluateHand([...hand, ...board]).name, river = board.length === 5;
     $("lab-state").innerHTML = `<h2>${hs.label}</h2><p class="sub">족보 ${made}. ${tex.type}: ${tex.label}</p>
-      <div class="trio"><span><b>${river ? "–" : hs.outs + "장"}</b>드로우 아웃</span><span><b>${river ? "–" : pct1(hs.hitChance)}</b>다음 카드 적중</span><span><b>${river ? "–" : pct1(Engine.hitByRiver(hs.outs, board.length))}</b>리버까지 적중</span></div>`;
+      <div class="trio"><span><b>${river ? "–" : hs.outs + "장"}</b>드로우 아웃</span><span><b>${river ? "–" : pct1(hs.hitChance)}</b>아웃츠 확률</span><span><b>${river ? "–" : pct1(Engine.hitByRiver(hs.outs, board.length))}</b>리버까지 적중</span></div>`;
     renderCrowd();
     renderFilters();
     renderDiag();
@@ -6217,10 +6218,10 @@ const Goals = (() => {
       if (best[0] === "raise") { best = ["call"]; ok = []; }
       ok = ok.filter(a => a !== "raise");
     }
-    if (best.length > 1) why = `필요 ${p(need)}와 추정 ${p(equity)}의 차이가 작은 경계선이라 콜과 폴드를 섞는다.`;
+    if (best.length > 1) why = `손익분기 ${p(need)}와 추정 ${p(equity)}의 차이가 작은 경계선이라 콜과 폴드를 섞는다.`;
     else if (best[0] === "raise") why = `추정 에퀴티가 ${p(equity)}로 크게 앞서, 레이즈로 팟을 키운다.`;
-    else if (best[0] === "call") why = `필요 ${p(need)}보다 추정 에퀴티가 ${points} 높아 콜이 이득이다.${ok.includes("raise") ? semi ? " 드로우가 있어 세미 블러프 레이즈도 섞는다." : " 앞설 때가 많아 레이즈도 섞는다." : ""}${jam ? " 상대가 올인이라 레이즈는 없다." : ""}`;
-    else why = `필요 ${p(need)}보다 추정 에퀴티가 ${points} 낮아 폴드가 기본이다.${ok.includes("call") ? strongDraw ? " 드로우를 맞혔을 때 더 따낼 수 있어 콜도 조금 섞는다." : " 차이가 크지 않아 콜도 조금 섞는다." : ""}`;
+    else if (best[0] === "call") why = `손익분기 ${p(need)}보다 추정 에퀴티가 ${points} 높아 콜이 이득이다.${ok.includes("raise") ? semi ? " 드로우가 있어 세미 블러프 레이즈도 섞는다." : " 앞설 때가 많아 레이즈도 섞는다." : ""}${jam ? " 상대가 올인이라 레이즈는 없다." : ""}`;
+    else why = `손익분기 ${p(need)}보다 추정 에퀴티가 ${points} 낮아 폴드가 기본이다.${ok.includes("call") ? strongDraw ? " 드로우를 맞혔을 때 더 따낼 수 있어 콜도 조금 섞는다." : " 차이가 크지 않아 콜도 조금 섞는다." : ""}`;
     return { best, ok, why };
   }
   function renderPlan() {
@@ -6456,8 +6457,8 @@ const Goals = (() => {
     let html = `<div class="felt"></div>${potHTML(q.pot, flopStack(q) / q.pot, null)}<div class="board">${q.board.map(cardHTML).join("").replaceAll('class="card', 'class="new card')}</div>`;
     P.forEach((p, i) => {
       const slot = (i - me + 6) % 6, foe = p === q.villain;
-      html += `<div class="seat ${slot === 0 ? "hero" : foe ? "" : "out"}" style="${at(SEATS[slot])}">${slot === 0 ? `${p} · ${q.ip ? "IP" : "OOP"}` : `${p}<small>${foe ? "콜" : "폴드"}</small>`}</div>`;
-      if (foe && q.ip) html += `<div class="bet" style="${at(BT_BETS[slot])}">체크</div>`;
+      html += `<div class="seat ${slot === 0 ? "hero" : foe ? "" : "out"}" style="${at(SEATS[slot])}">${slot === 0 ? `${p} · ${q.ip ? "IP" : "OOP"}` : `${p}<small>${foe ? "Call" : "Fold"}</small>`}</div>`;
+      if (foe && q.ip) html += `<div class="bet" style="${at(BT_BETS[slot])}">Check</div>`;
       if (p === "BTN") html += `<div class="btn-d" style="${at(BT_DEALER[slot])}" aria-label="딜러 버튼">D</div>`;
     });
     $("flop-table").innerHTML = html + `<div class="hand deal">${q.hole.map(cardHTML).join("")}</div>`;
@@ -6483,7 +6484,7 @@ const Goals = (() => {
     $("flop-panel").innerHTML = `<div class="verdict ${v}"><b>${v}</b>${deep.type ? `<i class="habit" style="font-style:normal">${deep.type}</i>` : ""}<span>${q.hs.label}</span></div>
       <div class="marks">${Flop.ACTIONS.map(a => { const r = Flop.verdictOf(q, a); return `<span class="${r} ${a === action ? "me" : ""}"><b>${Flop.LABEL[a]}</b>${mark[r]}${a === action ? ", 선택" : ""}</span>`; }).join("")}</div>
       ${v === "Optimal" ? `<p class="why">${Flop.explain(q, action)}</p>` : ""}
-      <div class="trio"><span><b>${q.tex.type}</b>보드 텍스처</span><span><b>${pct1(q.next)}</b>다음 카드 적중</span><span><b>${pct1(q.river)}</b>리버까지 적중</span></div>
+      <div class="trio"><span><b>${q.tex.type}</b>보드 텍스처</span><span><b>${pct1(q.next)}</b>아웃츠 확률</span><span><b>${pct1(q.river)}</b>리버까지 적중</span></div>
       ${deepHTML(deep, v !== "Optimal")}
       ${goRow("data-flop-next", event)}`;
     if (v !== "Optimal") revealDeep("flop-drill", "flop-table", 0.2);
@@ -6525,22 +6526,22 @@ const Goals = (() => {
   };
   const openTR = () => !tr.q || tr.answered || tr.review ? nextTR() : renderTR();
   const trStack = q => q.stack; // 벳하기 전 유효 스택
-  const trNotes = t => [t.fourFlush ? "같은 무늬 4장" : t.flush ? "플러시 가능" : t.flushDraw ? "플러시 드로우" : t.busted ? "플러시 드로우 빗나감" : "",
-    t.fourStraight ? "한 장이면 스트레이트" : t.straight ? "스트레이트 가능" : "", t.paired ? "페어드" : ""].filter(Boolean);
+  const trNotes = t => [t.fourFlush ? "같은 무늬 4장" : t.flush ? "플러시 가능" : t.flushDraw ? "플러시 드로우" : t.busted ? "플러시 드로우 미스" : "",
+    t.fourStraight ? "원카드 스트레이트" : t.straight ? "스트레이트 가능" : "", t.paired ? "페어드" : ""].filter(Boolean);
 
   function renderTR() {
     const q = tr.q, P = Engine.POSITIONS, me = P.indexOf(q.hero), face = q.mode === "face", street = q.street === "turn" ? "턴" : "리버";
     let html = `<div class="felt"></div>${potHTML(q.pot, trStack(q) / q.pot, q.need, q.mdf)}<div class="board">${q.board.map((c, i) => i === q.board.length - 1 ? cardHTML(c).replace('class="card', 'class="new card') : cardHTML(c)).join("")}${q.board.length < 5 ? '<div class="slot"></div>' : ""}</div>`;
     P.forEach((p, i) => {
       const slot = (i - me + 6) % 6, foe = p === q.villain;
-      html += `<div class="seat ${slot === 0 ? "hero" : foe ? (face ? "open" : "") : "out"}" style="${at(SEATS[slot])}">${slot === 0 ? `${p} · ${q.ip ? "IP" : "OOP"}` : `${p}<small>${foe ? (face ? "벳" : q.ip ? "체크" : "대기") : "폴드"}</small>`}</div>`;
-      if (foe && face) html += `<div class="bet big" style="${at(BT_BETS[slot])}"><i></i>${q.bet}</div>`;
+      html += `<div class="seat ${slot === 0 ? "hero" : foe ? (face ? "open" : "") : "out"}" style="${at(SEATS[slot])}">${slot === 0 ? `${p} · ${q.ip ? "IP" : "OOP"}` : `${p}<small>${foe ? (face ? "Bet" : q.ip ? "Check" : "To act") : "Fold"}</small>`}</div>`;
+      if (foe && face) html += `<div class="bet big" style="${at({ 1: [17, 52], 5: [83, 52] }[slot] || BT_BETS[slot])}"><i></i>${q.bet}</div>`;
       if (p === "BTN") html += `<div class="btn-d" style="${at(BT_DEALER[slot])}" aria-label="딜러 버튼">D</div>`;
     });
     $("tr-table").innerHTML = html + `<div class="hand deal">${q.hole.map(cardHTML).join("")}</div>`;
     renderRng();
     const title = face ? `${street}: 상대가 ${q.bet}bb 벳 (팟의 ${Math.round(q.frac * 100)}%)` : `${street}: ${q.ip ? "상대가 체크했다" : "내가 먼저 액션한다"}`;
-    const sub = { check: "넘기기", fold: "접기" };
+    const sub = { check: "넘기기", fold: "포기" };
     $("tr-panel").innerHTML = `<div class="ask"><h2>${title}</h2><p>${face ? `${q.villain} 오픈, 나 콜` : `나 오픈, ${q.villain} 콜`}. ${q.history.join(". ")}.</p>
       <div class="chips">${face ? `<span class="${q.foe}">상대 ${q.foe}, 에어 블러프 ${Math.round(TurnRiver.bluffOf(q) * 100)}%</span>` : ""}<span class="${q.tex.type}">${q.tex.type}</span>${trNotes(q.tex).map(n => `<span>${n}</span>`).join("")}</div></div>
       <div class="acts">${TurnRiver.ACTIONS[q.mode].map(a => `<button class="${a === "check" ? "a-call" : "a-" + a}" data-tr="${a}">${TurnRiver.LABEL[a]}<small>${sub[a] || TurnRiver.amount(q, a) + "bb"}</small></button>`).join("")}</div>`;
@@ -6561,9 +6562,9 @@ const Goals = (() => {
     const event = PostNotes.record(q, action, v, !!state.review);
     renderStats();
     const cells = q.mode === "face"
-      ? [[pct1(q.equity), "내 에퀴티"], [pct1(q.need), "필요 에퀴티"], [`${q.gap < 0 ? "−" : "+"}${(Math.abs(q.gap) * 100).toFixed(1)}%p`, "차이"],
-        [Math.round(q.mdf * 100) + "%", "MDF"], [Math.round(q.bluffShare * 100) + "%", "벳 중 블러프 비중"], q.street === "turn" ? [pct1(q.hit), "다음 카드 적중"] : [`${q.ev < 0 ? "−" : "+"}${Math.abs(q.ev)}bb`, "콜 기대값"]]
-      : [[q.street === "turn" ? pct1(q.hit) : (q.stack / q.pot).toFixed(1), q.street === "turn" ? "다음 카드 적중" : "SPR"], ["25%", "33% 본전 폴드"], ["43%", "75% 본전 폴드"]];
+      ? [[pct1(q.equity), "내 에퀴티"], [pct1(q.need), "손익분기"], [`${q.gap < 0 ? "−" : "+"}${(Math.abs(q.gap) * 100).toFixed(1)}%p`, "차이"],
+        [Math.round(q.mdf * 100) + "%", "MDF"], [Math.round(q.bluffShare * 100) + "%", "블러프 비중"], q.street === "turn" ? [pct1(q.hit), "아웃츠 확률"] : [`${q.ev < 0 ? "−" : "+"}${Math.abs(q.ev)}bb`, "콜 기대값"]]
+      : [[q.street === "turn" ? pct1(q.hit) : (q.stack / q.pot).toFixed(1), q.street === "turn" ? "아웃츠 확률" : "SPR"], ["25%", "33% 본전 폴드"], ["43%", "75% 본전 폴드"]];
     const deep = Detail.build(q, action);
     const sev = Severity.ofAnswer(q, action, v);
     // 심각도 배지와 이름이 겹치지 않게, 틀린 답의 제목은 "오답"으로 쓴다
