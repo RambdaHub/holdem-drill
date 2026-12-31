@@ -104,6 +104,8 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #tr-panel .acts button{font-size:18px}
 #tr-panel .trio{row-gap:6px;margin:0 0 10px;padding:6px 0}
 #tr-panel .trio b{font-size:18px}
+#tr-panel .tr-mix{margin:-4px 0 8px;font-size:14px;line-height:1.35;color:var(--dim);font-variant-numeric:tabular-nums}
+@media(max-height:690px){#tr-panel .tr-mix{display:none}} /* 낮은 화면에서는 상세 해설에서만 */
 #tr-panel .why{margin-bottom:8px}
 @media(max-height:690px){#tr-drill .table{min-height:206px}#tr-table .pot{top:49.5%}#tr-table .board{top:30%}#tr-table .hand .card{height:50px}#tr-panel{min-height:0;padding-top:4px}#tr-panel .ask h2{font-size:18px}#tr-panel .ask p{font-size:14px;margin-top:0}#tr-panel .ask{margin-bottom:8px}#tr-panel .chips{margin-top:5px}#tr-panel .acts button{height:70px}#tr-panel .verdict b{font-size:20px}#tr-panel .marks{margin:4px 0}#tr-panel .marks span{padding:3px 4px}#tr-panel .why{font-size:14px;line-height:1.4;margin-bottom:5px}#tr-panel .trio{margin-bottom:6px;padding:3px 0}#tr-panel .trio b{font-size:16px}#tr-panel .next{min-height:46px}}
 </style>
@@ -1488,20 +1490,22 @@ const Engine = (() => {
    * 내 핸드, 보드와 겹치는 콤보를 먼저 빼고, 현재 보드 기준으로 조건에 맞는 콤보만 남긴다.
    * bluffRatio(0~1): 조건에서 탈락한 에어가 벳하는 비율. 그 콤보를 w × bluffRatio로 섞는다.
    * 탈락했지만 에어가 아닌 핸드(예: 탑페어+에서의 미들페어)는 체크한다고 보고 섞지 않는다.
-   * → { combos, before, after, mainCombos, bluffCombos } (모두 콤보 비중 합, after = main + bluff)
+   * → { combos, before, after, mainCombos, semiCombos, bluffCombos } (모두 콤보 비중 합, after = main + bluff.
+   *    semiCombos = "강함+드로우" 조건에서 main에 든 드로우. 블러프 비중을 보여 줄 때만 쓴다)
    */
   function filterCombos(combos, hole, board, filter = "all", { gutshot = false, bluffRatio = 0 } = {}) {
     const dead = new Set([...hole, ...board].map(c => c.r + c.s)), ratio = Math.min(1, Math.max(0, bluffRatio));
     const open = combos.filter(v => !v.cards.some(c => dead.has(c.r + c.s)));
     const main = [], bluffs = [];
+    let semiCombos = 0;
     for (const v of open) {
       if (filter === "all") { main.push(v); continue; }
       const hs = handStrength(v.cards, board);
-      if (ACTION_FILTERS[filter](hs, gutshot)) main.push(v);
+      if (ACTION_FILTERS[filter](hs, gutshot)) { main.push(v); if (filter === "draw" && hs.group !== "strong") semiCombos += v.w; }
       else if (ratio && hs.group === "air") bluffs.push({ ...v, w: v.w * ratio });
     }
     const mainCombos = comboSize(main), bluffCombos = comboSize(bluffs);
-    return { combos: [...main, ...bluffs], before: comboSize(open), after: mainCombos + bluffCombos, mainCombos, bluffCombos };
+    return { combos: [...main, ...bluffs], before: comboSize(open), after: mainCombos + bluffCombos, mainCombos, semiCombos, bluffCombos };
   }
   const ANY_COMBOS = rangeCombos(Object.fromEntries(ALL_HANDS.map(h => [h, 1])));
 
@@ -2569,9 +2573,13 @@ const TurnRiver = (() => {
     ...["UTG", "HJ", "CO"].map(villain => ({ hero: "BTN", villain, ip: true, pot: 6.5, open: 2.5 }))
   ];
   const SCENES = { "bet-turn": "턴 배럴", "face-turn": "턴 벳 대응", "bet-river": "리버 벳 결정", "face-river": "리버 벳 대응" };
-  /* 벳하는 상대의 성향과 출제 비중. 에어 중 몇 %가 벳하는지는 Ranges.actionPresets와 같다. */
+  /* 벳하는 상대의 성향과 출제 비중. 턴에 벳하는 핸드와 에어의 벳 비율은 Ranges.actionPresets를 따른다. */
   const FOES = { TAG: 40, LAG: 25, Nit: 20, Maniac: 15 };
-  const bluffOf = q => Ranges.actionPresets[q.foe || "TAG"].bluff / 100;
+  /* 리버의 목표 블러프 비중 = 벳 크기의 균형 비중(벳 ÷ (팟 + 2벳)) × 성향 계수. 연습용으로 정한 값이고 솔버 출력은 아니다. */
+  const RIVER_BLUFF = { Nit: 0.35, TAG: 0.8, LAG: 1.15, Maniac: 1.5 };
+  const balanceOf = q => q.bet / (q.pot + 2 * q.bet);
+  /** 에어 중 벳하는 비율. 리버는 문제마다 다르고 calibrate가 airRate로 붙인다. */
+  const bluffOf = q => q.airRate ?? Ranges.actionPresets[q.foe || "TAG"].bluff / 100;
   /* 장면별 출제 비율. 그냥 무작위로 뽑으면 뻔한 체크와 폴드가 너무 많아진다. */
   const MIX = {
     "bet-turn": { strong: 30, mid: 25, draw: 25, air: 20 },
@@ -2648,25 +2656,31 @@ const TurnRiver = (() => {
     return Math.min(3, Math.max(made, draw) + (made && draw ? 1 : 0));
   }
   /**
-   * 상대가 이 벳을 하는 레인지 (오픈 레인지에서 시작):
-   * 탑페어 이상 + 턴이면 강한 드로우 + 에어 × 성향별 블러프 비율.
-   * 팟 이상 큰 벳에는 키커가 약한 탑페어를 뺀다.
+   * 상대가 이 벳을 하는 레인지 (오픈 레인지에서 시작). 콤보마다 kind를 붙인다:
+   * value = 탑페어 이상(팟 이상 큰 벳에는 키커가 약한 탑페어를 뺀다), semi = 턴의 강한 드로우(탑페어+만 벳하는 Nit은 제외), air = 나머지 에어 × rate.
+   * rate는 턴이면 성향별 고정값, 리버면 목표 블러프 비중을 채우는 값이다(에어가 모자라면 전부 벳).
    */
   function betRange(q) {
-    const dead = new Set([...q.hole, ...q.board].map(c => c.r + c.s)), bluff = bluffOf(q), out = [];
-    let value = 0, air = 0, airAll = 0; // air = 벳하는 에어(블러프), airAll = 레인지에 남은 에어 전체
+    const dead = new Set([...q.hole, ...q.board].map(c => c.r + c.s)), foe = q.foe || "TAG", semiToo = Ranges.actionPresets[foe].filter === "draw";
+    const out = [], airs = [];
+    let value = 0, semi = 0, airAll = 0; // airAll = 레인지에 남은 에어 전체
     for (const v of rangeOf(q.villain + "_RFI", "raise")) {
       if (v.cards.some(c => dead.has(c.r + c.s))) continue;
       const hs = Engine.handStrength(v.cards, q.board), thin = q.frac >= 1 && hs.level === "topPair" && hs.kicker < 12;
-      if ((hs.group === "strong" && !thin) || hs.draws.flush || hs.draws.openEnded) { out.push(v); value += v.w; }
-      else if (hs.group === "air") { airAll += v.w; if (bluff) { out.push({ ...v, w: v.w * bluff, bluff: true }); air += v.w * bluff; } }
+      if (hs.group === "strong" && !thin) { out.push({ ...v, kind: "value" }); value += v.w; }
+      else if (hs.draws.flush || hs.draws.openEnded) { if (semiToo) { out.push({ ...v, kind: "semi" }); semi += v.w; } }
+      else if (hs.group === "air") { airs.push(v); airAll += v.w; }
     }
-    return { combos: out, bluffShare: value + air ? air / (value + air) : 0, value, air, airAll };
+    let rate = Ranges.actionPresets[foe].bluff / 100;
+    if (q.street === "river" && value && airAll) { const goal = balanceOf(q) * RIVER_BLUFF[foe]; rate = Math.min(1, value * goal / (1 - goal) / airAll); }
+    if (rate) for (const v of airs) out.push({ ...v, w: v.w * rate, kind: "air" });
+    const air = airAll * rate, all = value + semi + air;
+    return { combos: out, value, semi, air, airAll, rate, bluffShare: all ? (semi + air) / all : 0 };
   }
-  /** 해설용: 벳 레인지의 콤보 수와, 밸류·블러프 각각을 상대로 한 에퀴티. 에퀴티 = 블러프 비중 × vsBluff + 밸류 비중 × vsValue */
+  /** 해설용: 벳 레인지의 콤보 수와, 밸류·세미블러프·에어 각각을 상대로 한 에퀴티(없으면 null). 전체 에퀴티는 셋을 콤보 비중으로 섞은 값이다. */
   function betSplit(q) {
-    const { combos, bluffShare, value, air, airAll } = betRange(q), part = bluff => { const list = combos.filter(v => !!v.bluff === bluff); return list.length ? exactEquity(q, list) : null; };
-    return { value, air, airAll, bluffShare, vsValue: part(false), vsBluff: part(true) };
+    const x = betRange(q), part = kind => { const list = x.combos.filter(v => v.kind === kind); return list.length ? exactEquity(q, list) : null; };
+    return { ...x, vsValue: part("value"), vsSemi: part("semi"), vsAir: part("air") };
   }
   /** 상대 벳 레인지에 대한 에퀴티. 턴도 리버 카드까지 전부 계산해, 같은 문제는 늘 같은 판정이 나온다. */
   function exactEquity(q, combos) {
@@ -2686,8 +2700,8 @@ const TurnRiver = (() => {
   /** 벳을 마주한 문제에 에퀴티, 차이, 블러프 비중, MDF, 콜 기대값을 붙인다 */
   function calibrate(q) {
     if (q.mode !== "face") return q;
-    const { combos, bluffShare } = betRange(q), equity = exactEquity(q, combos);
-    return { ...q, foe: q.foe || "TAG", equity, bluffShare, gap: equity - q.need, mdf: q.pot / (q.pot + q.bet), ev: r1(equity * (q.pot + 2 * q.bet) - q.bet) };
+    const { combos, bluffShare, value, semi, air, rate } = betRange(q), equity = exactEquity(q, combos);
+    return { ...q, foe: q.foe || "TAG", equity, bluffShare, airRate: rate, mix: { value, semi, air }, gap: equity - q.need, mdf: q.pot / (q.pot + q.bet), ev: r1(equity * (q.pot + 2 * q.bet) - q.bet) };
   }
   const EDGE = 0.03; // 필요 에퀴티와 이만큼 안쪽이면 경계선
 
@@ -2799,7 +2813,7 @@ const TurnRiver = (() => {
   function explain(q, action) {
     const v = verdictOf(q, action), danger = dangerText(q);
     if (q.mode === "face") {
-      const gap = r1(Math.abs(q.gap) * 100), foe = q.bluffShare < 0.01 ? `${q.foe}는 블러프를 거의 하지 않는다고 봤다.` : `${q.foe}의 벳 전체에서 블러프가 차지하는 비중은 약 ${Math.round(q.bluffShare * 100)}%로 봤다.`;
+      const gap = r1(Math.abs(q.gap) * 100), foe = q.bluffShare < 0.01 ? `${q.foe}는 블러프를 거의 하지 않는다고 봤다.` : `${q.foe}의 벳 전체에서 블러프가 차지하는 비중은 ${q.mix.semi ? "세미블러프까지 합쳐 " : ""}약 ${Math.round(q.bluffShare * 100)}%로 봤다.`;
       const s = strategy(q), raiseNo = action === "raise" && v === "Blunder" ? "레이즈하면 약한 핸드는 접고 강한 핸드만 남는다. " : "";
       if (s.best[0] === "raise") return (action === "fold" ? "이 핸드를 접으면 큰 손해다. " : action === "call" ? "콜도 가능하지만 밸류를 덜 받는다. " : "") + danger + `추정 에퀴티가 ${p1(q.equity)}라 상대의 밸류 벳에도 대부분 앞선다. 레이즈로 팟을 키운다.`;
       if (!s.best.length) return raiseNo + `손익분기 ${p1(q.need)}와 추정 에퀴티 ${p1(q.equity)}의 차이가 ${gap}%p뿐인 경계선이다. 콜과 폴드 모두 괜찮다. ${foe}`;
@@ -2841,7 +2855,7 @@ const TurnRiver = (() => {
     try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch {}
   }
   const amount = (q, action) => action === "call" ? q.bet : action === "raise" ? r1(Math.min(q.stack, q.bet * 3)) : SIZE[action] ? r1(q.pot * SIZE[action]) : 0;
-  return { ACTIONS, LABEL, SIZE, SCENES, bluffOf, betSplit, exactEquity, create, describe: q => calibrate(describe(q)), strategy, verdictOf, explain, amount, record, get stats() { return stats; } };
+  return { ACTIONS, LABEL, SIZE, SCENES, RIVER_BLUFF, balanceOf, bluffOf, betSplit, exactEquity, create, describe: q => calibrate(describe(q)), strategy, verdictOf, explain, amount, record, get stats() { return stats; } };
 })();
 </script>
 
@@ -2990,17 +3004,39 @@ const Detail = (() => {
   /** 상대 벳 레인지를 어떻게 가정했고, 거기서 블러프 비중과 에퀴티가 어떻게 나왔는지.
       "에어의 N%"(벳하는 비율)와 "블러프 비중"(벳 전체에서 차지하는 비율)은 분모가 달라 따로 적는다. */
   function rangeText(q, left) {
-    const x = TurnRiver.betSplit(q), n = c => Math.round(c) + "콤보", rate = Math.round(TurnRiver.bluffOf(q) * 100), value = `${q.frac >= 1 ? "키커가 좋은 " : ""}탑페어 이상${left ? "과 강한 드로우" : ""}`;
-    const win = (e, all, none) => e > 0.995 ? all : e < 0.005 ? none : `${p1(e)}`;
-    if (!x.air) return `상대(${q.foe})는 ${value}(${n(x.value)})으로만 벳하고 블러프는 하지 않는다고 가정했다. 그 레인지 상대로 추정 에퀴티는 ${p1(q.equity)}다`;
-    const mix = `상대(${q.foe})는 ${value} ${n(x.value)}를 모두 벳하고, 페어도 ${left ? "강한 드로우도" : "완성된 족보도"} 없는 에어 ${n(x.airAll)} 중 ${rate}%인 ${n(x.air)}를 블러프로 벳한다고 가정했다. 그래서 벳 전체에서 블러프 비중은 ${p1(x.bluffShare)}다`;
+    const x = TurnRiver.betSplit(q), n = c => c > 0 && c < 0.95 ? "1콤보 미만" : Math.round(c) + "콤보", made = `${q.frac >= 1 ? "키커가 좋은 " : ""}탑페어 이상`;
+    if (!x.semi && !x.air) return `상대(${q.foe})는 ${made}(${n(x.value)})으로만 벳하고 블러프는 하지 않는다고 가정했다. 그 레인지 상대로 추정 에퀴티는 ${p1(q.equity)}다`;
+    const base = `상대(${q.foe})는 ${made} ${n(x.value)}를 밸류로${x.semi ? `, 강한 드로우 ${n(x.semi)}를 세미블러프로` : ""} 벳하고`;
+    const airs = !x.airAll ? ", 남은 에어는 없다고" : !x.air ? `, 에어 ${n(x.airAll)}는 벳하지 않는다고` : `, 페어도 ${left ? "강한 드로우도" : "완성된 족보도"} 없는 에어 ${n(x.airAll)} 중 ${Math.round(x.rate * 100)}%인 ${n(x.air)}를 블러프로 벳한다고`;
+    const all = x.value + x.semi + x.air, share = x.semi ? `벳 전체에서 세미블러프가 ${p1(x.semi / all)}, 에어 블러프가 ${p1(x.air / all)}라 블러프 비중은 ${p1(x.bluffShare)}다` : `그래서 벳 전체에서 블러프 비중은 ${p1(x.bluffShare)}다`;
+    const why = left || !x.value ? "" : x.rate >= 1 ? ". 남은 에어를 모두 벳해도 이만큼이다" : `. 이 벳 크기의 균형 비중 ${p1(TurnRiver.balanceOf(q))}에 ${q.foe} 성향(${TurnRiver.RIVER_BLUFF[q.foe]}배)을 반영한 값이다`;
+    const mix = `${base}${airs} 가정했다. ${share}${why}`;
     if (!x.value) return `${mix}. 그 레인지 상대로 추정 에퀴티는 ${p1(q.equity)}다`;
-    if (x.vsBluff > 0.995 && x.vsValue < 0.005) return `${mix}. 내 핸드는 이 블러프를 모두 이기고 밸류에는 모두 져서, 추정 에퀴티가 블러프 비중과 같은 ${p1(q.equity)}다`;
-    return `${mix}. 내 핸드가 이기는 몫은 블러프 상대로 ${win(x.vsBluff, "100%", "0%")}, 밸류 상대로 ${win(x.vsValue, "100%", "0%")}이고, 둘을 합친 추정 에퀴티는 ${p1(q.equity)}다`;
+    if (!x.semi && x.vsAir > 0.995 && x.vsValue < 0.005) return `${mix}. 내 핸드는 이 블러프를 모두 이기고 밸류에는 모두 져서, 추정 에퀴티가 블러프 비중과 같은 ${p1(q.equity)}다`;
+    const win = e => e > 0.995 ? "100%" : e < 0.005 ? "0%" : p1(e), parts = [["밸류", x.vsValue], ["세미블러프", x.vsSemi], ["에어 블러프", x.vsAir]].filter(([, e]) => e !== null);
+    return `${mix}. 내 핸드가 이기는 몫은 ${parts.map(([name, e]) => `${name} 상대로 ${win(e)}`).join(", ")}이고, 합친 추정 에퀴티는 ${p1(q.equity)}다`;
+  }
+  /** 이미 만든 페어나 투페어가 다음 카드에 셋, 트리플, 투페어, 풀하우스로 느는 카드. 드로우 아웃(hs.outs)과 따로 센다. → { n, names } 또는 null */
+  function madeOuts(q) {
+    const now = Engine.evaluateHand([...q.hole, ...q.board]).rank, pocket = q.hole[0].r === q.hole[1].r;
+    if (q.board.length > 4 || q.hs.level === "none" || now > 2) return null;
+    const dead = new Set([...q.hole, ...q.board].map(c => c.r + c.s)), mine = q.hole.map(c => c.r), ranks = [];
+    for (const c of Engine.createDeck()) {
+      if (dead.has(c.r + c.s) || !mine.includes(c.r)) continue;
+      const next = Engine.evaluateHand([...q.hole, ...q.board, c]).rank;
+      if (next > now && next !== 4 && next !== 5) ranks.push(next);
+    }
+    const names = [...new Set(ranks)].sort((a, b) => b - a).map(k => k === 3 && pocket ? "셋" : Engine.HAND_NAMES[k]);
+    return ranks.length ? { n: ranks.length, names, chance: ranks.length / (52 - q.hole.length - q.board.length) } : null;
+  }
+  function outsText(q, left) {
+    const hs = q.hs, made = madeOuts(q), grow = made && `${made.names.join("·")}${made.names.at(-1) === "셋" ? "으로" : "로"} 느는 카드가 ${made.n}장`, odds = made && `(다음 카드 ${p1(made.chance)}${left === 2 ? `, 리버까지 ${p1(Engine.hitByRiver(made.n, 3))}` : ""})`;
+    if (!hs.outs) return made ? `드로우 아웃은 없지만, ${grow} 있다${odds}` : "노릴 드로우 아웃은 없다";
+    return `아웃 ${hs.outs}장, 아웃츠 확률 ${p1(hs.hitChance)}${left === 2 ? `, 리버까지 ${p1(Engine.hitByRiver(hs.outs, 3))}` : ""}${made ? `. 드로우와 별도로 ${grow} 더 있다${odds}` : ""}`;
   }
   function numbers(q) {
     const hs = q.hs, out = [], left = 5 - q.board.length;
-    if (left) out.push(hs.outs ? `아웃 ${hs.outs}장, 아웃츠 확률 ${p1(hs.hitChance)}${left === 2 ? `, 리버까지 ${p1(Engine.hitByRiver(hs.outs, 3))}` : ""}` : "노릴 드로우 아웃은 없다");
+    if (left) out.push(outsText(q, left));
     if (q.mode === "face") {
       out.push(`팟 ${q.pot}bb에 ${q.bet}bb 벳이라 손익분기 ${p1(q.need)}`);
       out.push(rangeText(q, left));
@@ -3022,7 +3058,7 @@ const Detail = (() => {
     ];
     return { type: mistakeType(q, action), steps };
   }
-  return { build, versus, mistakeType };
+  return { build, versus, mistakeType, madeOuts };
 })();
 </script>
 
@@ -6425,7 +6461,7 @@ window.NutLabWeekly = (() => {
     $("lab-eq").innerHTML = `<p class="big">${e.exact ? "" : "약 "}${pct1(e.equity)}</p>
       <p id="lab-versus"></p>
       <div class="split" role="img" aria-label="승 ${pct1(e.win)}, 무 ${pct1(e.tie)}, 패 ${pct1(e.lose)}"><i class="a-call" style="width:${e.win * 100}%"></i><i class="t" style="width:${e.tie * 100}%"></i><i class="a-raise" style="width:${e.lose * 100}%"></i></div>
-      <p>${lab.foes > 1 ? "주 상대의 " : ""}남은 콤보 약 ${left.after.toFixed(1)} (${left.bluffCombos ? `메인 ${left.mainCombos.toFixed(1)} + 블러프 ${left.bluffCombos.toFixed(1)}, ` : ""}전체의 ${share})${left.bluffCombos ? `<br>이 레인지의 블러프 비중 ${Math.round(left.bluffCombos / left.after * 100)}%` : ""}</p>
+      <p>${lab.foes > 1 ? "주 상대의 " : ""}남은 콤보 약 ${left.after.toFixed(1)} (${left.bluffCombos || left.semiCombos ? `메인 ${(left.mainCombos - left.semiCombos).toFixed(1)}${left.semiCombos ? ` + 세미블러프 ${left.semiCombos.toFixed(1)}` : ""}${left.bluffCombos ? ` + 블러프 ${left.bluffCombos.toFixed(1)}` : ""}, ` : ""}전체의 ${share})${left.bluffCombos || left.semiCombos ? `<br>이 레인지의 블러프 비중 ${Math.round((left.semiCombos + left.bluffCombos) / left.after * 100)}%${left.semiCombos ? " (세미블러프 포함)" : ""}` : ""}</p>
       <p class="sub">${lab.foes > 1 ? `상대 ${lab.foes}명, 모두 이겨야 승. 나머지 ${lab.foes - 1}명은 ${rest.label}. 주 ` : ""}상대 ${foe.label}${activePreset() ? `, ${activePreset()} 기준` : ""}${lab.filter === "all" ? "" : `, ${$("lab-filters").querySelector("[aria-pressed=true]").textContent}`}. 승 ${pct1(e.win)}, 무 ${pct1(e.tie)}, 패 ${pct1(e.lose)}. ${how} ${caution}</p>`;
     renderVersus();
     if (scroll) $("lab-eq").scrollIntoView({ block: "nearest" });
@@ -6659,7 +6695,7 @@ window.NutLabWeekly = (() => {
     renderStats();
     const cells = q.mode === "face"
       ? [[pct1(q.equity), "내 에퀴티"], [pct1(q.need), "손익분기"], [`${q.gap < 0 ? "−" : "+"}${(Math.abs(q.gap) * 100).toFixed(1)}%p`, "차이"],
-        [Math.round(q.mdf * 100) + "%", "MDF"], [Math.round(q.bluffShare * 100) + "%", "블러프 비중"], q.street === "turn" ? [pct1(q.hit), "아웃츠 확률"] : [`${q.ev < 0 ? "−" : "+"}${Math.abs(q.ev)}bb`, "콜 기대값"]]
+        [Math.round(q.mdf * 100) + "%", "MDF"], [Math.round(q.bluffShare * 100) + "%", "블러프 비중"], q.street === "turn" ? [pct1(q.hs.outs ? q.hit : Detail.madeOuts(q)?.chance || 0), "아웃츠 확률"] : [`${q.ev < 0 ? "−" : "+"}${Math.abs(q.ev)}bb`, "콜 기대값"]]
       : [[q.street === "turn" ? pct1(q.hit) : (q.stack / q.pot).toFixed(1), q.street === "turn" ? "아웃츠 확률" : "SPR"], ["25%", "33% 본전 폴드"], ["43%", "75% 본전 폴드"]];
     const deep = Detail.build(q, action);
     const sev = Severity.ofAnswer(q, action, v);
@@ -6669,6 +6705,7 @@ window.NutLabWeekly = (() => {
       <div class="marks">${TurnRiver.ACTIONS[q.mode].map(a => { const r = TurnRiver.verdictOf(q, a); return `<span class="${r} ${a === action ? "me" : ""}"><b>${TurnRiver.LABEL[a]}</b>${mark[r]}${a === action ? ", 선택" : ""}</span>`; }).join("")}</div>
       ${v === "Optimal" ? `<p class="why">${TurnRiver.explain(q, action)}</p>` : ""}
       <div class="trio">${cells.map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join("")}</div>
+      ${q.mode === "face" ? `<p class="tr-mix">상대 벳: 밸류 ${Math.round(q.mix.value)}${q.street === "turn" ? ` · 세미블러프 ${Math.round(q.mix.semi)}` : ""} · 에어 ${Math.round(q.mix.air)}콤보</p>` : ""}
       ${deepHTML(deep, false)}
       ${run ? goalRow(run.why, event) : goRow("data-tr-next", event)}`;
     renderTRStats();
@@ -6677,7 +6714,7 @@ window.NutLabWeekly = (() => {
   $("tr-panel").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (b?.dataset.tr) answerTR(b.dataset.tr);
-    else if (b && "toLab" in b.dataset) { const q = tr.q; drillToLab({ ...q, stack: trStack(q), mine: q.mode === "face" ? `${q.hero}_vs_${q.villain}:call` : `${q.hero}_RFI:raise`, ...(q.mode === "face" ? { filter: q.street === "turn" ? "draw" : "top", bluff: Math.round(TurnRiver.bluffOf(q) * 100) } : {}), range: q.mode === "face" ? `${q.villain}_RFI:raise` : `${q.villain}_vs_${q.hero}:call` }); }
+    else if (b && "toLab" in b.dataset) { const q = tr.q; drillToLab({ ...q, stack: trStack(q), mine: q.mode === "face" ? `${q.hero}_vs_${q.villain}:call` : `${q.hero}_RFI:raise`, ...(q.mode === "face" ? { filter: q.street === "turn" ? Ranges.actionPresets[q.foe].filter : "top", bluff: Math.round(TurnRiver.bluffOf(q) * 100) } : {}), range: q.mode === "face" ? `${q.villain}_RFI:raise` : `${q.villain}_vs_${q.hero}:call` }); }
     else if (b && "again" in b.dataset) { if (performance.now() - tr.shownAt > 200) startChallenge(true); }
     else if (b && performance.now() - tr.shownAt > 200) nextTR();
   });
