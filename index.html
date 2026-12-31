@@ -3744,10 +3744,10 @@ const Goals = (() => {
   /* 난이도는 여기 숫자만 고치면 된다. big = 1bb 이상 실수, mid = 0.2bb 이상 실수(big 포함)의 허용 횟수, avg = 평균 EV Loss 한도(bb) */
   const BIG = 1, MID = 0.2;
   const STEPS = [null,
-    { name: "초급", big: 0, rule: "1bb 이상 실수 0회" },
-    { name: "초중급", avg: 0.15, big: 0, rule: "평균 0.15bb 이하, 1bb 이상 실수 0회" },
-    { name: "중급", avg: 0.08, mid: 2, rule: "평균 0.08bb 이하, 0.2bb 이상 실수 2회 이하" },
-    { name: "고급", avg: 0.05, rule: "평균 0.05bb 이하, 3세션 연속" }];
+    { name: "초급", big: 4, rule: "1bb 이상 실수 4회 이하" },
+    { name: "초중급", big: 3, rule: "1bb 이상 실수 3회 이하" },
+    { name: "중급", big: 2, rule: "1bb 이상 실수 2회 이하" },
+    { name: "고급", big: 1, rule: "1bb 이상 실수 1회 이하, 3세션 연속" }];
   /* new Date().getDay() 순서(일~토) */
   const DAY = "일월화수목금토";
   const THEMES = [
@@ -3825,7 +3825,7 @@ const Goals = (() => {
   function begin(again) { roll(); if (again || !db.session) db.session = { n: 0, sum: 0, big: 0, mid: 0, told: false }; save(); return db.session; }
   /** 통과할 수 없게 됐으면 그 이유, 아니면 "" */
   function broken(s, step = STEPS[db.evLossStep]) {
-    if (step.big !== undefined && s.big > step.big) return "1bb 이상 실수가 나왔다.";
+    if (step.big !== undefined && s.big > step.big) return step.big ? `1bb 이상 실수가 ${step.big}회를 넘었다.` : "1bb 이상 실수가 나왔다.";
     if (step.mid !== undefined && s.mid > step.mid) return `0.2bb 이상 실수가 ${step.mid}회를 넘었다.`;
     return step.avg !== undefined && s.sum > step.avg * HANDS + 1e-9 ? `남은 핸드를 다 맞혀도 평균이 ${step.avg}bb를 넘는다.` : "";
   }
@@ -3837,7 +3837,7 @@ const Goals = (() => {
     if (loss >= BIG) s.big++;
     if (loss >= MID) s.mid++;
     const why = broken(s), first = why && !s.told;
-    if (why) s.told = true;
+    s.told = !!why;
     let end = null;
     if (s.n >= HANDS) {
       const from = db.evLossStep, avg = s.sum / HANDS;
@@ -4219,7 +4219,7 @@ const Goals = (() => {
   }
   function renderGoalBar() {
     const s = goal.end || Goals.db.session || { n: 0, sum: 0, big: 0 };
-    $("goal-bar").innerHTML = `<span><b>${s.n}/${Goals.HANDS}</b></span><span>평균 EV Loss <b>${s.n ? bb2(s.sum / s.n) : "–"}</b></span><span>1bb+ 실수 <b>${s.big}</b></span><button data-goal-out>나가기</button>`;
+    $("goal-bar").innerHTML = `<span><b>${s.n}/${Goals.HANDS}</b></span><span>평균 EV Loss <b>${s.n ? bb2(s.sum / s.n) : "–"}</b></span><span>1bb+ 실수 <b>${s.big}/${Goals.STEPS[goal.end?.from || Goals.db.evLossStep].big}</b></span><button data-goal-out>나가기</button>`;
   }
   /** 챌린지에서 쓰는 EV Loss. 맞은 답은 0, 틀린 답은 화면에 나오는 값. 콜할 자리의 레이즈는 놓친 콜 기대값으로 센다. */
   const goalLoss = (q, action, v) => v !== "Blunder" ? 0 : Severity.ofAnswer(q, action, v).evLossBb ?? Math.max(0, q.ev);
