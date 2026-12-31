@@ -60,7 +60,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     <button id="tab-drill" role="tab" aria-selected="false">드릴</button>
     <button id="tab-battle" role="tab" aria-selected="false">봇</button>
     <button id="tab-lab" role="tab" aria-selected="false">분석</button>
-    <button id="tab-notes" role="tab" aria-selected="false">오답<span id="note-count" class="count" hidden></span></button>
+    <button id="tab-notes" role="tab" aria-selected="false">성적<span id="note-count" class="count" hidden></span></button>
   </div>
 </header>
 
@@ -854,7 +854,50 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .backup .msg.bad{background:#57211f}
 .text-btn{background:none;color:var(--dim);min-height:44px;margin-top:10px;padding:0;text-decoration:underline;text-underline-offset:4px}
 </style>
-<main id="notes" hidden></main>
+<style>
+#score{--bar:#ff9d4d;padding-bottom:8px}
+#score .sc-head{text-align:center;padding:4px 0 14px}
+#score .sc-head h2{margin:0;font-size:20px}
+#score .sc-head p{margin-top:2px;font-size:14px;line-height:1.4;color:var(--dim);word-break:keep-all}
+#score .sc-h{margin:24px 0 10px;font-size:20px;line-height:1.3}
+#score .sc-sub{margin:-6px 0 10px;font-size:14px;line-height:1.45;color:var(--dim);word-break:keep-all}
+#score .sc-card{padding:0 16px;border-radius:16px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.sc-row{padding:16px 0}.sc-row+.sc-row{border-top:1px solid var(--line)}
+.sc-top{display:flex;align-items:center;gap:10px}
+.sc-top>i{flex:none;width:34px;font-style:normal;font-size:28px;line-height:1.2;text-align:center}
+.sc-top strong{font-size:18px;line-height:1.3}
+.sc-top>span{margin-left:auto;text-align:right;font-size:14px;line-height:1.4;color:var(--mix);font-variant-numeric:tabular-nums}
+.sc-top>span b{display:block;font-size:17px;color:var(--ink)}
+.sc-plot{position:relative;height:60px;margin:14px 0 12px;padding-left:46px}
+.sc-plot em{position:absolute;left:0;translate:0 -50%;font-style:normal;font-size:13px;line-height:1;color:var(--dim);font-variant-numeric:tabular-nums}
+.sc-plot svg{display:block;width:100%;height:100%;overflow:visible}
+.sc-row p{font-size:14px;line-height:1.45;color:var(--dim);word-break:keep-all}
+#score button.sc-card{display:block;width:100%;padding:16px;text-align:left}
+#score button:active{transform:translateY(1px)}
+.sc-go::after{content:"";flex:none;width:8px;height:8px;margin-left:2px;border:solid var(--dim);border-width:2px 2px 0 0;rotate:45deg}
+.sc-task{display:flex;align-items:center;justify-content:space-between;font-size:19px;line-height:1.3;font-weight:700}
+.sc-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:12px 0 10px}
+.sc-steps i{height:7px;border-radius:4px;background:#41344b}.sc-steps i.on{background:var(--ok)}
+#score button small{display:block;font-size:14px;line-height:1.45;font-weight:500;color:var(--dim);word-break:keep-all}
+#score button.sc-best{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;margin-top:10px}
+.sc-best .sc-two{position:relative;display:flex;gap:3px}
+.sc-best .sc-two::after{content:"✓";position:absolute;right:-7px;bottom:-6px;width:18px;height:18px;border-radius:50%;background:var(--ok);color:#10281e;font-size:12px;line-height:18px;font-weight:700;text-align:center}
+.sc-best strong{font-size:17px;line-height:1.3}.sc-best>b{font-size:14px;color:var(--dim);white-space:nowrap}
+#score .sc-err{display:block;width:100%;min-height:58px;padding:12px 0;background:none;text-align:left}
+#score .sc-err+.sc-err{border-top:1px solid var(--line);border-radius:0}
+.sc-err>span{display:flex;align-items:center;gap:10px;font-size:16px;line-height:1.3;font-weight:600}
+.sc-err>span b{margin-left:auto;font-size:17px;color:var(--bar);font-variant-numeric:tabular-nums}
+.sc-err:disabled{opacity:.55;cursor:default}.sc-err:disabled .sc-go::after{visibility:hidden}
+.sc-bar{display:block;height:9px;margin-top:9px;border-radius:5px;background:#41344b;overflow:hidden}
+.sc-bar i{display:block;height:100%;background:var(--bar)}
+.sc-lane{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:13px 0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.sc-lane+.sc-lane{border-top:1px solid var(--line)}
+.sc-lane b{text-align:right}.sc-lane small{font-size:13px;line-height:18px;font-weight:500;color:var(--dim);text-align:right;min-width:78px}
+.sc-lane u{align-self:center;display:block;border-radius:5px;background:#41344b;overflow:hidden;text-decoration:none}
+.sc-lane u i{display:block;height:7px;background:var(--ok)}.sc-lane u i+i{height:5px;background:#8f8198}
+#note-box{margin-top:26px;padding-top:12px;border-top:1px solid var(--line)}
+</style>
+<main id="notes" hidden><section id="score" aria-label="내 성적표"></section><section id="note-box" aria-label="오답 노트"></section></main>
 <style>
 /* 봇 대전에서 연 분석기: 같은 #lab을 게임 화면 위에 띄운다 */
 #lab.over{position:fixed;inset:0;z-index:15;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 16px 0;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg)}
@@ -4001,7 +4044,9 @@ const Goals = (() => {
 
   /* 오답 노트 */
   function startReview(list) { state.review = { queue: Engine.shuffle(list), at: "play" }; next(); }
-  function exitReview() { state.review = null; state.tab = "notes"; setView(); }
+  function exitReview() { state.review = null; state.tab = "notes"; setView(); toNotes(); }
+  /** 성적 탭 안의 오답 노트 자리로 */
+  function toNotes() { const el = $("notes"); el.scrollTop += $("note-box").getBoundingClientRect().top - el.getBoundingClientRect().top; }
 
   /* 프리플랍 오답(Store)과 포스트플랍 오답(PostNotes)을 한 목록으로 본다. street가 없으면 프리플랍이다. */
   const allNotes = () => [...Store.notes(), ...PostNotes.list()].sort((a, b) => b.at - a.at);
@@ -4096,19 +4141,19 @@ const Goals = (() => {
     if (!Backup.restore(backup.pending)) return sayBackup("저장 공간이 모자라 복원하지 못했다. 지금 기록은 그대로다.", true);
     location.reload();
   }
-  function renderNotes() { drawNotes(); $("notes").insertAdjacentHTML("beforeend", `<section class="backup" id="backup"></section>`); renderBackup(); }
+  function renderNotes() { drawNotes(); $("note-box").insertAdjacentHTML("beforeend", `<section class="backup" id="backup"></section>`); renderBackup(); }
   function drawNotes() {
     const all = allNotes(), list = shownNotes(), weak = weakSpots();
     state.armed = false;
     if (!all.length) {
-      $("notes").innerHTML = `<h2>저장된 실수가 없다</h2><p class="lead">드릴에서 Blunder가 나오면 그 상황과 핸드가 자동으로 여기에 쌓인다.</p><button class="next" id="go-drill">드릴 풀기</button>${statsHTML()}${leaksHTML()}`;
+      $("note-box").innerHTML = `<h2>저장된 실수가 없다</h2><p class="lead">드릴에서 Blunder가 나오면 그 상황과 핸드가 자동으로 여기에 쌓인다.</p><button class="next" id="go-drill">드릴 풀기</button>${statsHTML()}${leaksHTML()}`;
       return;
     }
     const head = `<h2>틀린 핸드 ${all.length}개</h2>
       <div class="note-tabs two" role="group" aria-label="오답 노트 보기">${[["list", "오답 목록"], ["report", "보드 리포트"]].map(([id, name]) => `<button data-note-view="${id}" aria-pressed="${id === state.noteView}">${name}</button>`).join("")}</div>`;
-    if (state.noteView === "report") { $("notes").innerHTML = head + reportHTML(); return; }
+    if (state.noteView === "report") { $("note-box").innerHTML = head + reportHTML(); return; }
     const texture = state.noteTexture && Severity.TEXTURES[state.noteTexture][0], kind = state.noteType && PlayGrade.TYPES[state.noteType], scope = [kind, texture, state.noteTab !== "all" && NOTE_TABS[state.noteTab][0]].filter(Boolean).join(" ");
-    $("notes").innerHTML = `${head}
+    $("note-box").innerHTML = `${head}
       <div class="weak"><p>약점 TOP ${weak.length}</p><ol>${weak.map(([k, n]) => `<li><b>${n}회</b>${k}</li>`).join("")}</ol></div>
       ${statsHTML()}
       <div class="note-tabs" role="group" aria-label="오답 필터">${Object.entries(NOTE_TABS).map(([id, [name]]) => `<button data-note-tab="${id}" aria-pressed="${id === state.noteTab}">${name}</button>`).join("")}</div>
@@ -4252,7 +4297,7 @@ const Goals = (() => {
     if (!what) return;
     if (what === "again") return startChallenge(true);
     $("goal-box").close();
-    if (what === "notes") { goal.end = null; $("tab-notes").click(); }
+    if (what === "notes") { goal.end = null; $("tab-notes").click(); toNotes(); }
   });
   // 결과 창은 어떻게 닫든(뒤로 가기, 바깥 누르기) 홈으로 간다
   $("goal-box").addEventListener("close", () => { if (goal.on && goal.end) { setTimeout(() => { if (goal.on && goal.end) { goal.end = null; $("tab-home").click(); } }); } });
@@ -4314,7 +4359,7 @@ const Goals = (() => {
     if (inLab) renderLab();
     if (screen === "chart") renderChart();
     battle ? openBattle() : clearTimeout(bt.timer);
-    if (notes) renderNotes();
+    if (notes) { renderScore(); renderNotes(); }
     renderRng();
     renderStats();
   }
@@ -4937,7 +4982,96 @@ const Goals = (() => {
       <button class="box link" data-go="log"><span>싯앤고<strong>전체 싯앤고 기록 보기</strong></span></button>`, foot: "" };
   }
 
-  const VIEWS = { log: sngHistoryView, brief: briefView, result: resultView, score: scoreView, session: sessionView, type: typeView, hands: handsView }, PARENT = { hands: "result", score: "result", session: "result", type: "score" };
+  /* ── 성적 탭: 지금까지의 드릴과 봇 대전 기록을 모아 본다. 저장된 기록을 읽기만 한다. ── */
+  const RECENT = 20, FILL = 5;
+  /** 끝낸 봇 대전의 요약, 오래된 순. 싯앤고는 전체 기록(SngLog), 링게임은 Sessions에 남은 것 */
+  const endedGames = () => [...SngLog.games.map(g => ({ ...g, mode: "sng" })), ...Sessions.past.filter(p => p.mode === "ring")].sort((a, b) => a.at - b.at);
+  /** 핸드까지 남은 최근 판, 최신 판부터: { hands, at(싯앤고 판) 또는 null(마지막 링게임), end(끝난 시각) } */
+  function fullGames(max = Infinity) {
+    const ring = Sessions.last("ring"), end = Sessions.past.findLast(p => p.mode === "ring")?.at ?? ring?.at, out = ring?.end ? [{ hands: ring.hands, at: null, end }] : [];
+    for (const g of [...SngLog.games].reverse()) { if (out.length >= max) break; const x = SngLog.game(g.at); if (x) out.push({ hands: x.hands, at: g.at, end: g.at }); }
+    return out.sort((a, b) => b.end - a.end);
+  }
+  /** 꺾은선. 위아래 눈금은 실제 값의 범위에 맞춘다. */
+  function scorePlot(values, label) {
+    let hi = Math.min(100, Math.ceil(Math.max(...values)) + 3), lo = Math.max(0, Math.floor(Math.min(...values)) - 4);
+    if (hi - lo < 20) { lo = Math.max(0, hi - 20); hi = lo + 20; }
+    const w = 300, h = 60, x = i => values.length === 1 ? w / 2 : 6 + i / (values.length - 1) * (w - 12), y = v => h - (v - lo) / (hi - lo) * h, dot = v => (i => `M${x(i).toFixed(1)} ${y(v).toFixed(1)}h.01`), line = d => `<path d="M0 ${d}H${w}" stroke="#4a3c55" vector-effect="non-scaling-stroke"/>`;
+    return `<div class="sc-plot"><em style="top:0">${hi}%</em><em style="top:100%">${lo}%</em><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${label} ${values.map(v => Math.round(v) + "%").join(", ")}">${line(0)}${line(h)}
+      ${values.length > 1 ? `<polyline points="${values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="#d29be6" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ""}
+      <path d="${values.map((v, i) => dot(v)(i)).join("")}" stroke="#d29be6" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${dot(values.at(-1))(values.length - 1)}" stroke="#d29be6" stroke-width="13" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>`;
+  }
+  /* 집중 과제의 칸을 채우는 결정: 그 유형을 실수하기 쉬운 자리에서 제대로 고른 것. 플랍 전 폴드는 너무 쉬워 세지 않는다. */
+  const bigger = a => ["bet", "raise"].includes(a.act);
+  const FOCUS = { raiseLess: [bigger, "벳이나 레이즈할 자리에서 먼저 팟을 키우면"], sizing: [bigger, "맞는 크기로 벳이나 레이즈하면"], callMore: [a => a.act === "fold" && a.street !== "preflop", "플랍 이후 모자란 핸드를 접으면"],
+    foldMore: [a => a.act === "call", "콜할 수 있는 핸드로 콜하면"], raiseMore: [a => a.act === "check", "약한 핸드로 벳하지 않고 체크하면"], etc: [() => true, "좋은 선택을 하면"] };
+  /** 마지막으로 그 실수를 한 뒤 제대로 고른 횟수(최대 5) */
+  function focusStreak(acts, type) {
+    let n = 0;
+    for (const a of acts) if (a.type === type) n = 0; else if (a.grade === "good" && FOCUS[type][0](a)) n++;
+    return Math.min(FILL, n);
+  }
+  function slipCounts(games) {
+    const out = Object.fromEntries(Object.keys(PlayGrade.TYPES).map(k => [k, 0]));
+    for (const g of games) for (const [k, n] of Object.entries(g.types)) if (Object.hasOwn(out, k) && Number.isFinite(n)) out[k] += n;
+    for (const n of allNotes()) out[PlayGrade.ofNote(n)]++;
+    return out;
+  }
+  const didText = a => `${a.street === "preflop" ? "플랍 전에" : `${STREET_KO4[a.street]}에서`} ${bigger(a) && Number.isFinite(a.to) ? `${a.to}bb ` : ""}${{ fold: "폴드", check: "체크", call: "콜", bet: "벳", raise: "레이즈" }[a.act] || "선택"}했어요.`;
+  /** 가장 최근 판부터 보며, 이득이 가장 컸던 좋은 선택 하나 */
+  function bestPlay(games) {
+    for (const g of games) {
+      let best = null;
+      g.hands.forEach((h, i) => { for (const a of h.acts) if (a.grade === "good" && a.value > 0 && (!best || a.value > best.a.value)) best = { h, i, a, at: g.at }; });
+      if (best) return best;
+    }
+    return null;
+  }
+  function renderScore() {
+    const games = endedGames(), full = fullGames(RECENT), pick = mode => games.filter(g => g.mode === mode && g.total > 0).slice(-RECENT), sum = (list, k) => list.reduce((a, x) => a + x[k], 0);
+    const drills = Sessions.drills.slice(-RECENT), sng = pick("sng"), ring = pick("ring"), solved = [Store.stats, Flop.stats, TurnRiver.stats].reduce((a, x) => a + x.total, 0);
+    const row = (icon, name, word, ok, all, values, empty) => `<div class="sc-row"><div class="sc-top"><i aria-hidden="true">${icon}</i><strong>${name}</strong>${all ? `<span><b>${word} ${ok.toLocaleString()}/${all.toLocaleString()}</b>${rateOf(ok, all)}%</span>` : ""}</div>${values.length ? `${scorePlot(values, name + " 추이")}<p>최근 최고 기록: ${Math.round(Math.max(...values))}%</p>` : `<p style="margin-top:8px">${empty}</p>`}</div>`;
+    const base = [sum(drills, "total") && `드릴 ${sum(drills, "total")}문제`, sng.length && `싯앤고 ${sng.length}판`, ring.length && `링게임 ${ring.length}세션`].filter(Boolean);
+
+    const counts = slipCounts(games), total = Object.values(counts).reduce((a, b) => a + b, 0);
+    const acts = [...full].reverse().flatMap(g => g.hands).concat(...["sng", "ring"].map(m => Sessions.cur(m)?.hands || [])).flatMap(h => h.acts);
+    const recent = Object.fromEntries(Object.keys(counts).map(k => [k, acts.filter(a => a.type === k).length])), rank = Object.keys(counts).filter(k => recent[k] || counts[k]).sort((a, b) => recent[b] - recent[a] || counts[b] - counts[a]);
+    const focus = rank.find(k => focusStreak(acts, k) < FILL) || rank[0], filled = focus ? focusStreak(acts, focus) : 0, best = bestPlay(full);
+
+    const now = new Date(), month = (y, m) => { const list = games.filter(g => { const d = new Date(g.at); return d.getFullYear() === y && d.getMonth() === m; }), out = {}; for (const k of Sessions.STREETS) out[k] = list.reduce((a, g) => { const [x, z] = Array.isArray(g.streets[k]) ? g.streets[k] : [0, 0]; return [a[0] + (+x || 0), a[1] + (+z || 0)]; }, [0, 0]); return { n: list.length, out }; };
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1), mine = month(now.getFullYear(), now.getMonth()), past = month(prev.getFullYear(), prev.getMonth());
+
+    $("score").innerHTML = `<div class="sc-head"><h2>내 성적표</h2><p>${base.length ? `최근 ${base.join(", ")} 기준` : "드릴을 풀거나 봇 대전을 마치면 여기에 쌓여요"}</p></div>
+      <div class="sc-card">
+        ${row("📖", "드릴", "정답", sum(drills, "ok"), sum(drills, "total"), drills.filter(d => d.total >= 5).map(d => d.ok / d.total * 100), solved && !drills.length ? "앞으로 푸는 문제부터 10문제마다 점이 하나씩 찍혀요." : drills.length ? "5문제부터 추이가 그려져요." : "아직 푼 문제가 없어요.")}
+        ${row("🏆", "싯앤고", "좋음", sum(sng, "good"), sum(sng, "total"), sng.map(g => g.good / g.total * 100), "아직 끝낸 판이 없어요.")}
+        ${row("🃏", "링게임", "좋음", sum(ring, "good"), sum(ring, "total"), ring.map(g => g.good / g.total * 100), "아직 마친 세션이 없어요. 모드 메뉴의 ‘세션 마치고 결과 보기’를 누르면 쌓여요.")}
+      </div>
+      <h2 class="sc-h">내 집중 과제</h2>
+      ${focus ? `<button class="sc-card" data-score="slips" data-kind="${focus}"><span class="sc-task sc-go">${TASK[focus][0]}</span><span class="sc-steps" role="img" aria-label="${FILL}칸 중 ${filled}칸">${Array.from({ length: FILL }, (_, i) => `<i class="${i < filled ? "on" : ""}"></i>`).join("")}</span><small>${filled >= FILL ? "다섯 칸을 모두 채웠어요. 이대로 이어 가 보세요." : `싯앤고와 링게임에서 ${FOCUS[focus][1]} 한 칸씩 채워져요. 같은 실수를 하면 처음부터예요.`}</small></button>` : `<div class="sc-card"><div class="sc-row"><p>아직 실수 기록이 없어요. 기록이 쌓이면 가장 먼저 고칠 습관을 알려 줘요.</p></div></div>`}
+      ${best ? `<button class="sc-card sc-best sc-go" data-score="best" data-at="${best.at ?? ""}" data-i="${best.i}"><span class="sc-two">${mini(best.h.hand)}</span><span><strong>잘한 플레이</strong><small>${didText(best.a)}</small></span><b>${best.h.no}번 핸드</b></button>` : ""}
+      <h2 class="sc-h">배울 수 있는 실수</h2><p class="sc-sub">실수 ${total.toLocaleString()}개 · 오답 노트와 끝낸 싯앤고, 링게임에서 셌어요</p>
+      <div class="sc-card">${Object.entries(PlayGrade.TYPES).map(([k, name]) => `<button class="sc-err" data-score="slips" data-kind="${k}" ${counts[k] ? "" : "disabled"}><span class="sc-go">${name}<b>${counts[k].toLocaleString()}</b></span><span class="sc-bar"><i style="width:${total ? counts[k] / total * 100 : 0}%"></i></span></button>`).join("")}</div>
+      <h2 class="sc-h">이번 달 성적</h2><p class="sc-sub">싯앤고와 링게임에서 스트리트별 좋은 선택${mine.n ? ` · 이번 달 ${mine.n}게임` : " · 이번 달에 끝낸 게임이 아직 없어요"}</p>
+      <div class="sc-card">${Sessions.STREETS.map(k => { const a = rateOf(...mine.out[k]), b = rateOf(...past.out[k]); return `<div class="sc-lane"><span>${STREET_KO4[k]}</span><b>${pctText(a)}</b><u aria-hidden="true"><i style="width:${a || 0}%"></i><i style="width:${b || 0}%"></i></u><small>지난달 ${pctText(b)}</small></div>`; }).join("")}</div>`;
+  }
+  /** 실수 유형 하나를 여러 판에서 모아 본다 */
+  function slipsView() {
+    const k = rep.type, notes = allNotes().filter(n => PlayGrade.ofNote(n) === k).length, all = slipCounts(endedGames())[k];
+    const rows = fullGames().flatMap(g => g.hands.map((h, i) => ({ h, i, at: g.at })).reverse().filter(x => x.h.acts.some(a => a.type === k))), shown = rows.slice(0, rep.more * PAGE);
+    return { title: PlayGrade.TYPES[k], sub: `모두 ${all}번`, body: `
+      ${notes ? `<button class="box link" data-notes><span>드릴과 봇 대전에서 틀린 핸드<strong>오답 노트에서 ${notes}개 보기</strong></span></button>` : ""}
+      <h3 class="rep-h">봇 대전 핸드 ${rows.length}개</h3>${rows.length ? `<p class="note" style="margin-top:0">최신 핸드부터예요. 누르면 분석기로 열려요. 핸드 기록이 남은 판만 보여요.</p><ul class="hist all">${shown.map(x => handLine(x.h, x.i, x.at, true)).join("")}</ul>${moreBtn(rows.length - shown.length)}` : `<p class="note">핸드 기록이 남은 판에는 없었어요.</p>`}`, foot: "" };
+  }
+  function scoreGo(d) {
+    const top = $("notes").scrollTop;
+    if (d.score === "slips") { openReport("slips", "ring"); rep.type = d.kind; rep.top = top; return renderReport(); }
+    // 분석기로 바로 연다. rep.view를 비워 두면 돌아올 때 결과 창 없이 성적 탭이 나온다
+    Object.assign(rep, { view: null, mode: "ring", from: "notes", at: null, top });
+    openReportHand(+d.i, +d.at);
+  }
+
+  const VIEWS = { log: sngHistoryView, brief: briefView, result: resultView, score: scoreView, session: sessionView, type: typeView, hands: handsView, slips: slipsView }, PARENT = { hands: "result", score: "result", session: "result", type: "score" };
   const repGame = () => rep.at === null ? Sessions.last(rep.mode) : SngLog.game(rep.at);
   const parentOf = view => rep.at !== null && ["result", "brief"].includes(view) ? "log" : PARENT[view];
   const scrollKey = () => rep.view === "log" ? "log-" + rep.tab : rep.view;
@@ -4945,7 +5079,7 @@ const Goals = (() => {
   const oldWords = html => rep.at === null ? html : html.replaceAll("이번 게임", "이 게임");
   function renderReport() {
     const s = repGame();
-    if (!s?.end && !["log", "brief"].includes(rep.view)) return closeReport();
+    if (!s?.end && !["log", "brief", "slips"].includes(rep.view)) return closeReport();
     const v = VIEWS[rep.view](s), el = $("report");
     el.innerHTML = `<div class="rep-top"><button data-close aria-label="닫기">×</button><div><h2 id="rep-title">${v.title}</h2><p>${oldWords(rep.view === "result" && rep.at !== null ? `${v.sub}, ${whenText(rep.at)}` : v.sub)}</p></div></div><div class="rep-body" tabindex="-1">${oldWords(v.body)}</div>${v.foot ? `<div class="rep-foot">${v.foot}</div>` : ""}`;
     el.querySelector(".rep-body").scrollTop = rep.scroll[scrollKey()] || 0;
@@ -4954,7 +5088,7 @@ const Goals = (() => {
   function openReport(view, mode) {
     clearTimeout(rep.timer); clearTimeout(bt.timer);
     if (mode === "sng" && view !== "log") rep.due = null;
-    if (view !== "log" && !Sessions.last(mode)?.end) return;
+    if (!["log", "slips"].includes(view) && !Sessions.last(mode)?.end) return;
     Object.assign(rep, { view, mode, from: state.tab, tip: null, type: null, scope: "game", scroll: {}, at: null, back: false, tab: "games", only: false, more: 1 });
     $("report").hidden = false;
     renderReport();
@@ -5000,7 +5134,7 @@ const Goals = (() => {
     setView();
   }
   $("lab-return").textContent = "← 돌아가기";
-  $("lab-return").addEventListener("click", () => { state.tab = rep.from; $("report").hidden = false; setView(); renderReport(); });
+  $("lab-return").addEventListener("click", () => { state.tab = rep.from; if (!rep.view) { setView(); $("notes").scrollTop = rep.top; return; } $("report").hidden = false; setView(); renderReport(); if (rep.from === "notes") $("notes").scrollTop = rep.top || 0; });
   $("report").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -5010,13 +5144,13 @@ const Goals = (() => {
     else if (d.game) openGame(+d.game);
     else if (d.tab) { keepScroll(); Object.assign(rep, { tab: d.tab, more: 1 }); rep.scroll["log-" + d.tab] = rep.scroll["log-" + (d.tab === "miss" ? "games" : "miss")]; renderReport(); }
     else if (d.only) { rep.only = d.only === "miss"; goReport("hands"); }
-    else if ("more" in d) { rep.more++; goReport("log"); }
+    else if ("more" in d) { rep.more++; goReport(rep.view); }
     else if (d.go) goReport(d.go);
     else if (d.open) openReportHand(+d.open, +d.at);
     else if (d.type) { rep.type = d.type; goReport("type"); }
     else if (d.scope) { rep.scope = d.scope; goReport("score"); }
     else if (d.tip) { rep.tip = rep.tip === d.tip ? null : d.tip; goReport("session"); }
-    else if ("notes" in d) { $("report").hidden = true; Object.assign(state, { noteType: rep.type, noteTexture: null, noteTab: "all", noteView: "list", review: null, tab: "notes" }); setView(); $("notes").scrollTop = 0; }
+    else if ("notes" in d) { $("report").hidden = true; Object.assign(state, { noteType: rep.type, noteTexture: null, noteTab: "all", noteView: "list", review: null, tab: "notes" }); setView(); toNotes(); }
     else if ("new" in d) { $("report").hidden = true; if (bt.mode !== rep.mode) setMode(rep.mode); if (state.tab !== "battle") { state.tab = "battle"; setView(); } rep.mode === "sng" ? openLobby() : resetRing(); }
   });
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("report").hidden) $("report").querySelector("[data-close]").click(); });
@@ -6535,12 +6669,13 @@ const Goals = (() => {
   $("me-cancel").addEventListener("click", () => { editName(false); $("me-btn").focus(); });
   $("me-name").addEventListener("keydown", e => { if (e.key === "Escape" && !e.isComposing) $("me-cancel").click(); });
   $("me-form").addEventListener("submit", e => { e.preventDefault(); setPref({ myName: cleanName($("me-name").value) }); renderHome(); $("me-btn").focus(); });
-  for (const [from, to] of [["go-preflop", "tab-drill"], ["go-lab", "tab-lab"], ["go-notes", "tab-notes"]]) $(from).addEventListener("click", () => $(to).click());
+  for (const [from, to] of [["go-preflop", "tab-drill"], ["go-lab", "tab-lab"]]) $(from).addEventListener("click", () => $(to).click());
+  $("go-notes").addEventListener("click", () => { $("tab-notes").click(); toNotes(); });
   $("tab-drill").addEventListener("click", () => {
     if (state.tab === "drill") return;
     state.review = null; state.tab = "drill"; setView(); next();
   });
-  $("tab-notes").addEventListener("click", () => { Object.assign(backup, { pending: null, text: "", bad: false }); state.review = null; state.tab = "notes"; setView(); });
+  $("tab-notes").addEventListener("click", () => { Object.assign(backup, { pending: null, text: "", bad: false }); state.review = null; state.tab = "notes"; setView(); $("notes").scrollTop = 0; });
   $("notes").addEventListener("toggle", e => { if (e.target.matches(".stats")) state.statsOpen = e.target.open; }, true);
   $("notes").addEventListener("change", e => { if (e.target.id === "backup-file" && e.target.files[0]) readBackup(e.target.files[0]); });
   $("review-exit").addEventListener("click", exitReview);
@@ -6549,6 +6684,7 @@ const Goals = (() => {
   $("notes").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.score) return scoreGo(b.dataset);
     if (b.dataset.leak) return openLeak(PostNotes.leaks().find(n => n.key === b.dataset.leak));
     if (b.dataset.delLeak) { PostNotes.remove(b.dataset.delLeak); return renderNotes(); }
     if (b.id === "clear-leaks") {
@@ -6563,7 +6699,7 @@ const Goals = (() => {
     else if (b.id === "review-all") startReview(shownNotes());
     else if (b.dataset.key) startReview(allNotes().filter(n => n.key === b.dataset.key));
     else if (b.dataset.noteView) { state.noteView = b.dataset.noteView; renderNotes(); }
-    else if (b.dataset.texture) { Object.assign(state, { noteView: "list", noteTab: "all", noteType: null, noteTexture: b.dataset.texture }); renderNotes(); $("notes").scrollTop = 0; }
+    else if (b.dataset.texture) { Object.assign(state, { noteView: "list", noteTab: "all", noteType: null, noteTexture: b.dataset.texture }); renderNotes(); toNotes(); }
     else if (b.id === "type-off") { state.noteType = null; renderNotes(); }
     else if (b.id === "texture-off") { state.noteTexture = null; renderNotes(); }
     else if (b.id === "note-sort") { state.noteSort = !state.noteSort; renderNotes(); }
