@@ -206,6 +206,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .g-btns svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 #goal-bar{gap:12px;font-size:13px;white-space:nowrap}
 #goal-bar button{padding:0 12px;font-weight:600;color:var(--dim)}
+#goal-bar button+button{margin-left:0}#goal-bar{column-gap:8px}
+#goal-bar [data-goal-hint][aria-pressed=true]{background:var(--felt);color:var(--ink);box-shadow:inset 0 0 0 2px #8d5fa3}
+#goal-bar .g-more{margin-left:8px;line-height:1.4}#goal-bar .g-more span{display:block}
+/* 챌린지에서는 힌트를 켜야 설명이 보인다 */
+#tr-drill.quiet .g-more,#tr-drill.quiet .pot small,#tr-drill.quiet .spr,#tr-drill.quiet .ask{display:none}
 .g-fail{margin:0 0 8px;font-size:15px;line-height:1.45;color:var(--bad);word-break:keep-all}
 #tr-panel .go-row [data-again]{flex:1;padding:0 8px;border-radius:16px;background:var(--felt);font-size:16px;font-weight:600}
 #tr-panel .go-row [data-again]+.next{font-size:16px;line-height:1.25}
@@ -224,7 +229,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .g-acts button{flex:1;min-height:50px;border-radius:14px;background:var(--felt);font-size:16px;font-weight:600}
 .g-acts .yes{background:var(--ink);color:#1b1320}
 #goal-toast{position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top) + 12px);translate:-50% 0;max-width:calc(100% - 32px);padding:10px 16px;border-radius:14px;background:var(--ok);color:#10281e;font-size:15px;line-height:1.35;font-weight:700;text-align:center;word-break:keep-all;pointer-events:none;box-shadow:0 6px 20px #0008}
-@media(max-width:340px){#goal{padding-left:10px;padding-right:10px}.g-top{gap:6px;font-size:13px}.g-rank{padding:0 6px;font-size:12px}.g-btns button{padding:0 10px}.g-btns{gap:2px}#goal-bar{gap:8px}#goal-bar button{padding:0 9px}}
+@media(max-width:340px){#goal{padding-left:10px;padding-right:10px}.g-top{gap:6px;font-size:13px}.g-rank{padding:0 6px;font-size:12px}.g-btns button{padding:0 10px}.g-btns{gap:2px}#goal-bar button{padding:0 9px}}
 </style>
 <main id="home">
   <div class="me-row" id="me-row"><p class="brand">NutLab</p><button id="me-btn" type="button"></button></div>
@@ -4184,7 +4189,7 @@ const Goals = (() => {
   /* ── 오늘의 목표 ───────────────────────────────────────────────
      세는 일은 Goals가 하고, 여기서는 카드와 이동, 챌린지 화면만 맡는다.
      goal.theme = 테마로 들어온 드릴(그동안만 출제 범위를 바꾸고 저장된 필터는 그대로 둔다), goal.on = 턴·리버 화면이 챌린지인가 */
-  const goal = { theme: null, on: false, end: null, timer: 0 };
+  const goal = { theme: null, on: false, end: null, timer: 0, hint: false }; // hint = 챌린지의 이번 문제에서 힌트를 켰는가
   const THEME_SELECT = { preflop: ["spot-filter", () => Store.filter], flop: ["flop-filter", () => prefs.flopFilter], tr: ["tr-filter", () => prefs.trFilter] };
   const bb2 = x => (Math.round(x * 100) / 100).toFixed(2);
   function renderGoal() {
@@ -4226,6 +4231,7 @@ const Goals = (() => {
     if (goal.theme && (state.review || state.tab !== home && state.tab !== "chart")) { if (goal.theme.kind === "tr") tr.q = null; endTheme(); }
     if (goal.on && (state.review || state.tab !== "turnriver")) { goal.on = false; tr.q = null; }
     $("goal-bar").hidden = !goal.on;
+    $("tr-drill").classList.toggle("quiet", goal.on && !goal.hint);
     if (goal.on) $("tr-bar").hidden = true;
   }
   function goTheme() {
@@ -4259,7 +4265,8 @@ const Goals = (() => {
   }
   function renderGoalBar() {
     const s = goal.end || Goals.db.session || { n: 0, sum: 0, big: 0 };
-    $("goal-bar").innerHTML = `<span><b>${s.n}/${Goals.HANDS}</b></span><span>평균 EV Loss <b>${s.n ? bb2(s.sum / s.n) : "–"}</b></span><span>1bb+ 실수 <b>${s.big}/${Goals.STEPS[goal.end?.from || Goals.db.evLossStep].big}</b></span><button data-goal-out>나가기</button>`;
+    $("goal-bar").innerHTML = `<span><b>${s.n}/${Goals.HANDS}</b></span><div class="g-more"><span>평균 EV Loss <b>${s.n ? bb2(s.sum / s.n) : "–"}</b></span><span>1bb+ 실수 <b>${s.big}/${Goals.STEPS[goal.end?.from || Goals.db.evLossStep].big}</b></span></div><button data-goal-hint aria-pressed="${goal.hint}">힌트</button><button data-goal-out>나가기</button>`;
+    $("tr-drill").classList.toggle("quiet", !goal.hint);
   }
   /** 챌린지에서 쓰는 EV Loss. 맞은 답은 0, 틀린 답은 화면에 나오는 값. 콜할 자리의 레이즈는 놓친 콜 기대값으로 센다. */
   const goalLoss = (q, action, v) => v !== "Blunder" ? 0 : Severity.ofAnswer(q, action, v).evLossBb ?? Math.max(0, q.ev);
@@ -4286,7 +4293,11 @@ const Goals = (() => {
     else if (what === "week") showWeek();
     else if (what === "cup") $("go-sng").click();
   });
-  $("goal-bar").addEventListener("click", e => { if (e.target.closest("button")) $("tab-home").click(); });
+  $("goal-bar").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (b && "goalOut" in b.dataset) $("tab-home").click();
+    else if (b) { goal.hint = !goal.hint; renderGoalBar(); $("goal-bar").querySelector("[data-goal-hint]").focus({ preventScroll: true }); }
+  });
   $("goal-box").addEventListener("click", e => {
     const what = e.target === $("goal-box") ? "close" : e.target.closest("button")?.dataset.box;
     if (!what) return;
@@ -6508,6 +6519,7 @@ const Goals = (() => {
   const nextTR = () => {
     if (state.review) return next();
     if (goal.on && goal.end) return showGoalEnd();
+    goal.hint = false; // 문제마다 꺼진 채로 시작한다
     showTR(goal.on ? goalQuestion(() => true) : goal.theme ? goalQuestion(goal.theme.ask) : TurnRiver.create(prefs.trFilter));
     if (goal.on) renderGoalBar();
   };
