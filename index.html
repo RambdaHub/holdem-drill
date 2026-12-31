@@ -39,6 +39,7 @@ h1,h2,p,ul{margin:0;padding:0}
   <symbol id="suit-c" viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><circle cx="6.8" cy="14" r="5"/><circle cx="17.2" cy="14" r="5"/><path d="M12 9C12 16 11 20 8.4 22H15.6C13 20 12 16 12 9Z"/><circle cx="12" cy="12" r="3"/></symbol>
 </svg>
 
+<dialog id="goal-box"></dialog>
 <div class="app">
 <style>
 header{flex:none;padding:10px 0 8px}
@@ -108,6 +109,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 <main id="tr-drill" hidden>
   <div class="bar tight" id="tr-bar"><span>정답률 <b id="tr-acc">–</b></span><span>연속 <b id="tr-streak">0</b></span><select id="tr-filter" aria-label="상황 필터"></select><button class="rng-btn" aria-pressed="false">RNG</button><button id="tr-home">← 홈</button></div>
+  <div class="bar" id="goal-bar" hidden></div>
   <div class="bar" id="tr-review-bar" hidden><span class="review-label"></span><button data-exit-review>목록으로</button></div>
   <div class="table bt" id="tr-table"></div>
   <section class="panel" id="tr-panel" aria-live="polite"></section>
@@ -184,9 +186,53 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-height:700px){.brand{font-size:24px}.me-row{margin-top:0}#home{padding-bottom:max(8px,env(safe-area-inset-bottom))}#home h2{margin:8px 0 4px;font-size:15px}.mode{min-height:58px;padding-top:6px;padding-bottom:6px;margin-bottom:6px}.mode strong{font-size:17px}.tools button{min-height:54px;padding-top:6px;padding-bottom:6px}.tools span{line-height:1.2}#go-log{min-height:44px;margin-top:6px}}
 @media(max-height:600px){#home{padding-bottom:4px}#home h2{margin:5px 0 3px}.mode{min-height:52px;padding-top:3px;padding-bottom:3px;margin-bottom:5px}.tools{gap:6px}.tools button{min-height:49px;padding-top:5px;padding-bottom:5px}#go-log{margin-top:5px}}
 </style>
+<style>
+#goal{margin:8px 0 2px;padding:10px 12px 4px;border-radius:16px;background:var(--panel)}
+.g-top{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.3;font-variant-numeric:tabular-nums}
+.g-top h2{margin:0!important;font-size:16px!important;white-space:nowrap}
+.g-rank{padding:1px 8px;border-radius:7px;background:var(--felt);color:#e2d3ea;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+.g-top b{margin-left:auto;font-weight:600;color:var(--dim);white-space:nowrap}
+.g-bar{height:4px;margin:8px 0 2px;border-radius:2px;background:var(--line);overflow:hidden}
+.g-bar i{display:block;height:100%;border-radius:2px;background:#a877c2;transition:width .3s}
+#goal.all .g-bar i{background:var(--ok)}#goal.all .g-top b{color:var(--ok)}
+.g-row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:0 9px;align-items:center;min-height:54px;padding:4px 0}
+.g-row+.g-row{border-top:1px solid var(--line)}
+.g-mark{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px #5b4a64;display:grid;place-items:center;color:var(--dim);font-size:12px;line-height:1;font-weight:700}
+.g-row.done .g-mark{background:var(--ok);box-shadow:none;color:#10281e}
+.g-row strong{display:block;font-size:15px;line-height:1.35;font-weight:600}
+.g-row p{font-size:13px;line-height:1.35;color:var(--dim);word-break:keep-all;font-variant-numeric:tabular-nums}
+.g-row p em{font-style:normal;font-weight:600;color:var(--mix)}
+.g-row.done p em{color:var(--ok)}
+.g-btns{display:flex;gap:6px}
+.g-btns button{min-width:44px;min-height:44px;padding:0 13px;border-radius:12px;background:var(--felt);font-size:15px;font-weight:600;white-space:nowrap}
+.g-btns [data-goal=week]{padding:0;background:none;color:var(--dim);display:grid;place-items:center}
+.g-btns svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#goal-bar{gap:12px;font-size:13px;white-space:nowrap}
+#goal-bar button{padding:0 12px;font-weight:600;color:var(--dim)}
+.g-fail{margin:0 0 8px;font-size:15px;line-height:1.45;color:var(--bad);word-break:keep-all}
+#tr-panel .go-row [data-again]{flex:1;padding:0 8px;border-radius:16px;background:var(--felt);font-size:16px;font-weight:600}
+#tr-panel .go-row [data-again]+.next{font-size:16px;line-height:1.25}
+#goal-box{width:min(400px,calc(100% - 32px));max-height:calc(100% - 48px);margin:auto;padding:18px 16px 16px;border:0;border-radius:20px;background:var(--panel);color:var(--ink);overflow-y:auto}
+#goal-box::backdrop{background:rgba(8,6,10,.72)}
+#goal-box h2{font-size:20px;line-height:1.3;word-break:keep-all}
+#goal-box>p{margin-top:4px;font-size:15px;color:var(--dim);word-break:keep-all}
+#goal-box ul{list-style:none;margin:10px 0 14px}
+#goal-box li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:42px;padding:4px 8px;border-radius:10px;font-size:15px;line-height:1.35;word-break:keep-all}
+#goal-box li b{color:var(--dim)}#goal-box li span:last-child{color:var(--dim);font-size:14px;white-space:nowrap}
+#goal-box li.now{background:var(--felt)}#goal-box li.now b,#goal-box li.now span:last-child{color:var(--ink)}
+.g-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0}
+.g-nums span{padding:8px 4px;border-radius:12px;background:var(--bg);text-align:center;font-size:13px;line-height:1.35;color:var(--dim)}
+.g-nums b{display:block;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+.g-acts{display:flex;gap:8px}
+.g-acts button{flex:1;min-height:50px;border-radius:14px;background:var(--felt);font-size:16px;font-weight:600}
+.g-acts .yes{background:var(--ink);color:#1b1320}
+#goal-toast{position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top) + 12px);translate:-50% 0;max-width:calc(100% - 32px);padding:10px 16px;border-radius:14px;background:var(--ok);color:#10281e;font-size:15px;line-height:1.35;font-weight:700;text-align:center;word-break:keep-all;pointer-events:none;box-shadow:0 6px 20px #0008}
+@media(max-width:340px){#goal{padding-left:10px;padding-right:10px}.g-top{gap:6px;font-size:13px}.g-rank{padding:0 6px;font-size:12px}.g-btns button{padding:0 10px}.g-btns{gap:2px}#goal-bar{gap:8px}#goal-bar button{padding:0 9px}}
+</style>
 <main id="home">
   <div class="me-row" id="me-row"><p class="brand">NutLab</p><button id="me-btn" type="button"></button></div>
   <form class="me-row" id="me-form" autocomplete="off" hidden><input id="me-name" type="text" maxlength="8" placeholder="이름 (최대 8자)" aria-label="내 이름" enterkeyhint="done" autocapitalize="off" spellcheck="false"><button type="submit">저장</button><button type="button" id="me-cancel">취소</button></form>
+  <section id="goal" aria-label="오늘의 목표"></section>
   <h2>드릴 <span>연습</span></h2>
   <button class="mode" id="go-preflop"><span class="fan" id="home-cards" aria-hidden="true"></span><strong>프리플랍</strong><small>RFI · vs 오픈 · vs 3벳</small><span class="tag" id="home-acc">시작</span></button>
   <button class="mode" id="go-flop"><span class="fan" aria-hidden="true"></span><strong>플랍</strong><small>C-Bet · 드로우 · 보드<span class="wide"> 텍스처</span></small><span class="tag" id="home-flop">시작</span></button>
@@ -3643,7 +3689,8 @@ const Backup = (() => {
     "holdem-drill:sng-log:v1": {}, // 판은 SngLog가 불러올 때 하나씩 검사한다
     "holdem-drill:ring-log:v1": {}, // 항목은 RingLog가 불러올 때 하나씩 검사한다
     "holdem-drill:stats-detail:v1": { type: each(count), pos: each(count) },
-    "holdem-drill:ui:v1": {}
+    "holdem-drill:ui:v1": {},
+    "nutlab_daily_goal_v1": { date: S, weekKey: S, rankTier: S } // 숫자 필드는 Goals가 불러올 때 검사한다
   };
   const isObject = x => !!x && typeof x === "object" && !Array.isArray(x);
   function fits(x, shape) {
@@ -3684,6 +3731,140 @@ const Backup = (() => {
     }
   }
   return { KEYS: Object.keys(KEYS), collect, fileName, check, restore };
+})();
+</script>
+
+<script>
+/* ═══ goals.js : 오늘의 목표 ═══
+   드릴 채점과 봇 대전 결과를 받아 세기만 한다. 다른 기록은 읽거나 바꾸지 않는다. DOM은 모른다.
+   저장 키 nutlab_daily_goal_v1 = START의 필드들. session(풀던 챌린지)과 themeAlt(토요일에 오답이 없어 프리플랍으로 바뀐 날)도 함께 둔다. */
+const Goals = (() => {
+  const KEY = "nutlab_daily_goal_v1", HANDS = 20, WEEKLY = 3, CLEAR = 3, TIERS = ["Bronze", "Silver", "Gold", "Platinum"];
+  const RING_MIN = 10; // 링게임 승격전은 이만큼은 쳐야 인정한다
+  /* 난이도는 여기 숫자만 고치면 된다. big = 1bb 이상 실수, mid = 0.2bb 이상 실수(big 포함)의 허용 횟수, avg = 평균 EV Loss 한도(bb) */
+  const BIG = 1, MID = 0.2;
+  const STEPS = [null,
+    { name: "초급", big: 0, rule: "1bb 이상 실수 0회" },
+    { name: "초중급", avg: 0.15, big: 0, rule: "평균 0.15bb 이하, 1bb 이상 실수 0회" },
+    { name: "중급", avg: 0.08, mid: 2, rule: "평균 0.08bb 이하, 0.2bb 이상 실수 2회 이하" },
+    { name: "고급", avg: 0.05, rule: "평균 0.05bb 이하, 3세션 연속" }];
+  /* new Date().getDay() 순서(일~토) */
+  const DAY = "일월화수목금토";
+  const THEMES = [
+    { kind: "battle", name: "종합 실전 점검", where: "봇 대전", target: 15 },
+    { kind: "preflop", name: "프리플랍 오픈(RFI)", where: "프리플랍", target: 20, spot: s => s.mode === "rfi" },
+    { kind: "preflop", name: "vs 오픈 / vs 3벳", where: "프리플랍", target: 20, spot: s => s.mode !== "rfi" },
+    { kind: "flop", name: "플랍 C-Bet & 보드 텍스처", where: "플랍", target: 15 },
+    { kind: "tr", name: "턴·리버 팟 오즈 & 콜/폴드", where: "턴·리버", target: 15, ask: q => q.mode === "face" },
+    { kind: "tr", name: "블러프 캐처 & 배럴 대응", where: "턴·리버", target: 15, ask: q => q.mode === "face" && q.kind === "mid" },
+    { kind: "review", name: "실전 오답 집중 복기", where: "오답 노트", target: 5 }];
+  const SPARE = { kind: "preflop", name: "프리플랍 (오답 없음)", where: "프리플랍", target: 15, spot: () => true };
+
+  const two = n => String(n).padStart(2, "0"), dayKey = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  /** ISO 주. 월요일에 시작한다. */
+  function weekKey(d) {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+    x.setDate(x.getDate() + 4 - (x.getDay() || 7)); // 그 주의 목요일이 속한 해가 주의 해다
+    return `${x.getFullYear()}-W${two(1 + Math.floor((x - new Date(x.getFullYear(), 0, 1, 12)) / 864e5 / 7 + 0.001))}`;
+  }
+  const DAILY = { evLossPassedToday: false, evLossBestAvg: null, themeDoneToday: false, themeProgress: 0, themeAlt: false, streakCurrent: 0, streakBestToday: 0 };
+  const WEEK = { weeklyClearCount: 0, promotionUnlocked: false, promotionCleared: false };
+  const START = { date: "", weekKey: "", evLossStep: 1, evLossStreakStep4: 0, streakTarget: 15, rankTier: "Bronze", ...DAILY, ...WEEK, session: null };
+  const count = x => Number.isInteger(x) && x >= 0, num = x => Number.isFinite(x) && x >= 0;
+
+  let db = { ...START };
+  try {
+    const old = JSON.parse(localStorage.getItem(KEY));
+    if (old && typeof old === "object") for (const [k, v] of Object.entries(START)) {
+      const x = old[k];
+      if (k === "session" ? x && [x.n, x.big, x.mid].every(count) && num(x.sum) && x.n < HANDS : k === "evLossBestAvg" ? num(x) : typeof v === "number" ? count(x) : typeof x === typeof v) db[k] = x;
+    }
+    if (!STEPS[db.evLossStep]) db.evLossStep = 1;
+    if (!db.streakTarget) db.streakTarget = START.streakTarget;
+    if (!TIERS.includes(db.rankTier)) db.rankTier = "Bronze";
+  } catch {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+  /** 날짜나 주가 바뀌었으면 그 몫만 초기화한다. 읽거나 셀 때마다 먼저 부른다. */
+  function roll(now = new Date()) {
+    const date = dayKey(now), week = weekKey(now);
+    if (db.date === date && db.weekKey === week) return;
+    if (db.date !== date) Object.assign(db, DAILY, { date });
+    if (db.weekKey !== week) Object.assign(db, WEEK, { weekKey: week });
+    save();
+  }
+  const notesLeft = () => Store.notes().length + PostNotes.list().length;
+  /** 오늘의 테마. 토요일에 오답이 하나도 없으면 프리플랍으로 바꾼다. 복기하다 다 졸업했으면 남은 수만 프리플랍으로 채운다. */
+  function theme() {
+    roll();
+    const day = new Date().getDay(), base = THEMES[day], x = base.kind !== "review" ? base : db.themeAlt ? SPARE : notesLeft() ? base : db.themeProgress ? { ...SPARE, target: base.target } : SPARE;
+    return { ...x, day, label: DAY[day] };
+  }
+  function weekly() { db.weeklyClearCount++; if (db.weeklyClearCount >= WEEKLY) db.promotionUnlocked = true; }
+
+  /** 핸드 하나를 풀었다. x = { kind: "preflop" | "flop" | "tr" | "battle", review, themed(테마로 들어와 푸는 중), spot, q, ok, loss }. 새로 이룬 목표의 안내 문구들을 돌려준다.
+      오답 노트가 바뀌기 전에 불러야 토요일 테마가 어긋나지 않는다. */
+  function hand(x) {
+    const t = theme(), news = [], locked = !db.promotionUnlocked;
+    const fits = t.kind === "review" ? !!x.review : !x.review && x.kind === t.kind && (x.themed || (t.spot ? t.spot(x.spot) : t.ask ? t.ask(x.q) : true));
+    if (fits && !db.themeDoneToday) {
+      if (t.kind === "preflop" && t.day === 6 && !db.themeProgress) db.themeAlt = true;
+      if (++db.themeProgress >= t.target) { db.themeDoneToday = true; weekly(); news.push("오늘의 테마 완료"); }
+    }
+    if (x.kind !== "battle" && !x.review) {
+      if (x.ok || (Number.isFinite(x.loss) && x.loss <= 0.05)) {
+        db.streakCurrent++;
+        if (db.streakCurrent > db.streakBestToday) { db.streakBestToday = db.streakCurrent; if (db.streakCurrent === db.streakTarget) news.push(`${db.streakTarget}문제 연속 정답`); }
+      } else db.streakCurrent = 0;
+    }
+    if (locked && db.promotionUnlocked) news.push("승격전 열림");
+    save();
+    return news;
+  }
+
+  /* ── EV Loss 챌린지: 20핸드 ── */
+  function begin(again) { roll(); if (again || !db.session) db.session = { n: 0, sum: 0, big: 0, mid: 0, told: false }; save(); return db.session; }
+  /** 통과할 수 없게 됐으면 그 이유, 아니면 "" */
+  function broken(s, step = STEPS[db.evLossStep]) {
+    if (step.big !== undefined && s.big > step.big) return "1bb 이상 실수가 나왔다.";
+    if (step.mid !== undefined && s.mid > step.mid) return `0.2bb 이상 실수가 ${step.mid}회를 넘었다.`;
+    return step.avg !== undefined && s.sum > step.avg * HANDS + 1e-9 ? `남은 핸드를 다 맞혀도 평균이 ${step.avg}bb를 넘는다.` : "";
+  }
+  /** 챌린지 답 하나. 반환 { why(지금 처음 실패가 정해졌으면 이유), end(20핸드를 채웠으면 결과) } */
+  function challenge(loss) {
+    roll();
+    const s = db.session, locked = !db.promotionUnlocked;
+    s.n++; s.sum = Math.round((s.sum + loss) * 1000) / 1000;
+    if (loss >= BIG) s.big++;
+    if (loss >= MID) s.mid++;
+    const why = broken(s), first = why && !s.told;
+    if (why) s.told = true;
+    let end = null;
+    if (s.n >= HANDS) {
+      const from = db.evLossStep, avg = s.sum / HANDS;
+      end = { ...s, avg, pass: !why, why, from, first: false, unlocked: false };
+      db.evLossBestAvg = db.evLossBestAvg === null ? avg : Math.min(db.evLossBestAvg, avg);
+      if (from === 4) db.evLossStreakStep4 = why ? 0 : db.evLossStreakStep4 + 1;
+      if (!why) {
+        if (from < 4) db.evLossStep++;
+        if (!db.evLossPassedToday) { db.evLossPassedToday = end.first = true; weekly(); } // 주간 목표는 하루에 한 번만 센다
+      }
+      end.unlocked = locked && db.promotionUnlocked;
+      db.session = null;
+    }
+    save();
+    return { why: first ? why : "", end };
+  }
+
+  /** 승격전: 싯앤고 우승, 또는 링게임을 10핸드 이상 치고 플러스로 마치기. 승격했으면 새 등급 */
+  function promote() {
+    roll();
+    if (!db.promotionUnlocked || db.promotionCleared) return null;
+    db.promotionCleared = true;
+    db.rankTier = TIERS[Math.min(TIERS.length - 1, TIERS.indexOf(db.rankTier) + 1)];
+    save();
+    return db.rankTier;
+  }
+  return { HANDS, WEEKLY, CLEAR, RING_MIN, STEPS, THEMES, DAY, theme, hand, begin, challenge, broken, promote, weekKey, get db() { roll(); return db; } };
 })();
 </script>
 
@@ -3798,7 +3979,7 @@ const Backup = (() => {
       if (!n.street) return show(Ranges.byId[n.spot], n.hand);
       return n.street === "flop" ? showFlop(PostNotes.toQuestion(n), true) : showTR(PostNotes.toQuestion(n), true);
     }
-    const f = Store.filter, pool = Ranges.spots.filter(s => f === "all" || s.mode === f || s.id === f);
+    const f = Store.filter, only = goal.theme?.kind === "preflop" && goal.theme.spot, pool = Ranges.spots.filter(only || (s => f === "all" || s.mode === f || s.id === f));
     const spot = pool[Math.floor(Math.random() * pool.length)] || Ranges.spots[0];
     const hand = Ranges.pickHand(spot, state.recent);
     state.recent = [...state.recent, spot.id + "|" + hand].slice(-20);
@@ -3811,6 +3992,7 @@ const Backup = (() => {
     state.answered = true;
     state.shownAt = performance.now();
     if (!state.review) { StatsDetail.record(sc.spot, res.verdict !== "Blunder"); Sessions.drill(res.verdict !== "Blunder"); }
+    goalHand({ kind: "preflop", spot: sc.spot, ok: res.verdict !== "Blunder" });
     renderAnswer(sc, action, res, Store.record(sc, action, res.verdict, !!state.review));
     renderStats();
   }
@@ -3956,7 +4138,127 @@ const Backup = (() => {
     $("home-ring").textContent = `${Ring.hands.toLocaleString()}핸드`;
     $("home-sng").textContent = Sng.game ? `생존 ${Sng.alive()}/${Sng.size}` : Sng.stats.played ? `우승 ${Sng.stats.won}/${Sng.stats.played}` : "0판";
     $("home-notes").textContent = `${allNotes().length}개 저장됨`;
+    renderGoal();
   }
+
+  /* ── 오늘의 목표 ───────────────────────────────────────────────
+     세는 일은 Goals가 하고, 여기서는 카드와 이동, 챌린지 화면만 맡는다.
+     goal.theme = 테마로 들어온 드릴(그동안만 출제 범위를 바꾸고 저장된 필터는 그대로 둔다), goal.on = 턴·리버 화면이 챌린지인가 */
+  const goal = { theme: null, on: false, end: null, timer: 0 };
+  const THEME_SELECT = { preflop: ["spot-filter", () => Store.filter], flop: ["flop-filter", () => prefs.flopFilter], tr: ["tr-filter", () => prefs.trFilter] };
+  const bb2 = x => (Math.round(x * 100) / 100).toFixed(2);
+  function renderGoal() {
+    const d = Goals.db, t = Goals.theme(), step = Goals.STEPS[d.evLossStep], hot = d.streakBestToday >= d.streakTarget, done = [d.evLossPassedToday, d.themeDoneToday, hot], n = done.filter(Boolean).length;
+    const row = (i, title, text, btns) => `<div class="g-row ${done[i] ? "done" : ""}"><span class="g-mark" role="img" aria-label="${done[i] ? "완료" : "진행 중"}">${done[i] ? "✓" : i + 1}</span><div><strong>${title}</strong>${text.map(x => `<p>${x}</p>`).join("")}</div><div class="g-btns">${btns}</div></div>`;
+    const four = d.evLossStep === 4 ? (d.evLossStreakStep4 >= Goals.CLEAR ? " · 클리어" : ` · 연속 ${d.evLossStreakStep4}/${Goals.CLEAR}`) : "";
+    const s = d.session, ev = [`<em>${step.name} · Step ${d.evLossStep}</em>${four}${d.evLossPassedToday ? " · 오늘 통과" : ""}`, `${step.rule}${d.evLossBestAvg === null ? "" : ` · 오늘 최고 ${bb2(d.evLossBestAvg)}bb`}`];
+    const cup = d.promotionCleared ? "이번 주 승격전 완료" : d.promotionUnlocked ? "<em>승격전 도전 가능</em> · 싯앤고 우승 또는 링게임 플러스 마감" : `승격전 잠금 (주간 목표 ${Math.min(d.weeklyClearCount, Goals.WEEKLY)}/${Goals.WEEKLY})`;
+    $("goal").classList.toggle("all", n === 3);
+    $("goal").innerHTML = `<div class="g-top"><h2>오늘의 목표</h2><span class="g-rank">${step.name} Lv.${d.evLossStep} · ${d.rankTier}</span><b>${n} / 3 완료</b></div>
+      <div class="g-bar" aria-hidden="true"><i style="width:${n / 3 * 100}%"></i></div>
+      ${row(0, "EV Loss 통과하기", ev, `<button data-goal="ev">${s?.n ? `이어서 ${s.n}/${Goals.HANDS}` : "도전"}</button>`)}
+      ${row(1, "오늘의 테마", [`${t.label} · ${t.name}`, `<em>${Math.min(d.themeProgress, t.target)} / ${t.target}${t.kind === "review" ? "개" : "핸드"}</em>`], `<button data-goal="week" aria-label="요일별 테마 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg></button><button data-goal="theme">이동</button>`)}
+      ${row(2, `연속 정답 🔥 최고 ${d.streakBestToday} / ${d.streakTarget}`, [cup], d.promotionUnlocked && !d.promotionCleared ? `<button data-goal="cup">승격전</button>` : "")}`;
+  }
+  function sayGoal(news) {
+    if (!news.length) return;
+    let el = $("goal-toast");
+    if (!el) { document.body.insertAdjacentHTML("beforeend", `<div id="goal-toast" role="status"></div>`); el = $("goal-toast"); }
+    el.textContent = `✓ ${news.join(", ")}`;
+    el.hidden = false;
+    clearTimeout(goal.timer);
+    goal.timer = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+  /** 드릴과 봇 대전이 핸드 하나가 끝날 때 부른다 */
+  const goalHand = x => sayGoal(Goals.hand({ ...x, review: !!state.review, themed: goal.theme?.kind === x.kind }));
+  const goalCup = () => { const tier = Goals.promote(); if (tier) sayGoal([`승격전 완료, ${tier} 등급`]); };
+
+  function endTheme() {
+    if (!goal.theme) return;
+    const [id, value] = THEME_SELECT[goal.theme.kind];
+    goal.theme = null;
+    $(id).querySelector('[value="@"]')?.remove();
+    $(id).value = value();
+  }
+  /** 화면이 바뀔 때마다: 테마는 그 드릴(과 거기서 연 차트)에서만, 챌린지는 턴·리버 화면에서만 이어진다 */
+  function checkGoal() {
+    const home = { preflop: "drill", flop: "flop", tr: "turnriver" }[goal.theme?.kind];
+    if (goal.theme && (state.review || state.tab !== home && state.tab !== "chart")) { if (goal.theme.kind === "tr") tr.q = null; endTheme(); }
+    if (goal.on && (state.review || state.tab !== "turnriver")) { goal.on = false; tr.q = null; }
+    $("goal-bar").hidden = !goal.on;
+    if (goal.on) $("tr-bar").hidden = true;
+  }
+  function goTheme() {
+    const t = Goals.theme();
+    if (t.kind === "battle") { setMode(prefs.tableMode === "cash" ? "cash" : "ring"); return $("tab-battle").click(); }
+    if (t.kind === "review") { state.tab = "notes"; return startReview(Engine.shuffle(allNotes()).slice(0, Math.max(1, t.target - Goals.db.themeProgress) || t.target)); }
+    goal.theme = t;
+    const [id] = THEME_SELECT[t.kind];
+    $(id).insertAdjacentHTML("afterbegin", `<option value="@">오늘의 테마</option>`);
+    $(id).value = "@";
+    state.review = null;
+    if (t.kind === "tr") tr.q = null;
+    state.tab = { preflop: "drill", flop: "flop", tr: "turnriver" }[t.kind];
+    setView();
+    if (t.kind === "preflop") next();
+  }
+  /** 챌린지와 턴·리버 테마의 문제. 조건에 맞는 문제가 나올 때까지 몇 번만 다시 뽑는다. */
+  function goalQuestion(ask) {
+    let q;
+    for (let i = 0; i < 10; i++) { q = TurnRiver.create(Math.random() < 0.5 ? "face-turn" : "face-river"); if (ask(q)) break; }
+    return q;
+  }
+  function startChallenge(again) {
+    Goals.begin(again);
+    if ($("goal-box").open) $("goal-box").close();
+    endTheme();
+    Object.assign(goal, { on: true, end: null });
+    tr.q = null;
+    state.review = null; state.tab = "turnriver";
+    setView();
+  }
+  function renderGoalBar() {
+    const s = goal.end || Goals.db.session || { n: 0, sum: 0, big: 0 };
+    $("goal-bar").innerHTML = `<span><b>${s.n}/${Goals.HANDS}</b></span><span>평균 EV Loss <b>${s.n ? bb2(s.sum / s.n) : "–"}</b></span><span>1bb+ 실수 <b>${s.big}</b></span><button data-goal-out>나가기</button>`;
+  }
+  /** 챌린지에서 쓰는 EV Loss. 맞은 답은 0, 틀린 답은 화면에 나오는 값. 콜할 자리의 레이즈는 놓친 콜 기대값으로 센다. */
+  const goalLoss = (q, action, v) => v !== "Blunder" ? 0 : Severity.ofAnswer(q, action, v).evLossBb ?? Math.max(0, q.ev);
+  /** 채점 뒤 버튼 줄(챌린지) */
+  function goalRow(why, event) {
+    const tail = event === "added" ? `<small style="display:block;font-weight:500;font-size:14px">오답 노트에 저장됨</small>` : "";
+    return `${why ? `<p class="g-fail" role="status">${why} 이번 세션은 통과할 수 없다.</p>` : ""}<div class="go-row">${why && !goal.end ? `<button data-again>다시 도전</button><button class="next" data-tr-next>계속 풀고<br>오답 보기</button>` : `<button class="next" data-tr-next>${goal.end ? "결과 보기" : `다음 핸드${tail}`}</button>`}</div>`;
+  }
+  function openBox(html) { $("goal-box").innerHTML = html; if (!$("goal-box").open) $("goal-box").showModal(); $("goal-box").scrollTop = 0; }
+  function showGoalEnd() {
+    const x = goal.end, up = x.pass && x.from < 4, wins = Goals.db.evLossStreakStep4, name = Goals.STEPS[x.from].name;
+    openBox(`<h2>${x.pass ? `${name} 통과` : `${name} 실패`}</h2><p>${x.pass ? (up ? `다음은 ${Goals.STEPS[x.from + 1].name}이다. ${Goals.STEPS[x.from + 1].rule}.` : wins >= Goals.CLEAR ? "3세션 연속으로 통과해 고급을 클리어했다." : `연속 ${wins}/${Goals.CLEAR}세션. 이어서 통과하면 클리어다.`) : x.why}${x.unlocked ? " 승격전이 열렸다." : ""}</p>
+      <div class="g-nums"><span><b>${bb2(x.avg)}bb</b>평균 EV Loss</span><span><b>${x.big}회</b>1bb 이상 실수</span><span><b>${x.mid}회</b>0.2bb 이상 실수</span></div>
+      <div class="g-acts">${x.mid ? `<button data-box="notes">오답 보기</button>` : `<button data-box="home">홈으로</button>`}<button class="yes" data-box="again">${up ? "다음 단계 도전" : "다시 도전"}</button></div>`);
+  }
+  function showWeek() {
+    const now = new Date().getDay();
+    openBox(`<h2>요일별 테마</h2><p>매주 같은 요일에 반복된다.</p><ul>${[1, 2, 3, 4, 5, 6, 0].map(i => { const t = i === now ? Goals.theme() : Goals.THEMES[i]; return `<li class="${i === now ? "now" : ""}" ${i === now ? 'aria-current="date"' : ""}><b>${Goals.DAY[i]}</b><span>${t.name}</span><span>${t.where} ${t.target}</span></li>`; }).join("")}</ul><div class="g-acts"><button class="yes" data-box="close">닫기</button></div>`);
+  }
+  $("goal").addEventListener("click", e => {
+    const what = e.target.closest("button")?.dataset.goal;
+    if (what === "ev") startChallenge(false);
+    else if (what === "theme") goTheme();
+    else if (what === "week") showWeek();
+    else if (what === "cup") $("go-sng").click();
+  });
+  $("goal-bar").addEventListener("click", e => { if (e.target.closest("button")) $("tab-home").click(); });
+  $("goal-box").addEventListener("click", e => {
+    const what = e.target === $("goal-box") ? "close" : e.target.closest("button")?.dataset.box;
+    if (!what) return;
+    if (what === "again") return startChallenge(true);
+    $("goal-box").close();
+    if (what === "notes") { goal.end = null; $("tab-notes").click(); }
+  });
+  // 결과 창은 어떻게 닫든(뒤로 가기, 바깥 누르기) 홈으로 간다
+  $("goal-box").addEventListener("close", () => { if (goal.on && goal.end) { setTimeout(() => { if (goal.on && goal.end) { goal.end = null; $("tab-home").click(); } }); } });
+  // 드릴에서 필터를 직접 고르면 테마 출제를 끝낸다. 원래 동작보다 먼저 실행된다.
+  for (const [id] of Object.values(THEME_SELECT)) $(id).addEventListener("change", e => { const v = e.target.value; endTheme(); e.target.value = v; }, true);
+  addEventListener("visibilitychange", () => { if (!document.hidden && !$("home").hidden) renderGoal(); }, true);
 
   /* 봇 대전 위에 띄운 분석기. 탭은 "봇"에 그대로 두고, 닫으면 보던 화면이 다시 그리지 않은 채로 드러난다. */
   let labOver = false;
@@ -3998,6 +4300,7 @@ const Backup = (() => {
     for (const [id, name] of [["home", "home"], ["play", "play"], ["flop-drill", "flop"], ["tr-drill", "turnriver"], ["battle", "battle"], ["lab", "lab"], ["chart", "chart"], ["notes", "notes"]]) $(id).hidden = screen !== name;
     for (const id of ["stat-bar", "flop-bar", "tr-bar"]) $(id).hidden = review;
     for (const id of ["review-bar", "flop-review-bar", "tr-review-bar"]) $(id).hidden = !review;
+    checkGoal();
     $("tab-home").setAttribute("aria-selected", home);
     $("tab-drill").setAttribute("aria-selected", state.tab === "drill");
     $("tab-notes").setAttribute("aria-selected", state.tab === "notes");
@@ -4175,6 +4478,7 @@ const Backup = (() => {
     if (bt.mode !== "sng") saveLeaks(bt.g);
     if (bt.mode === "ring") logHand(bt.g);
     if (bt.mode !== "cash") logSession(bt.g, sngGame);
+    if (bt.mode !== "sng") goalHand({ kind: "battle" });
     bt.turnAt = performance.now();
     renderStats();
   }
@@ -4454,12 +4758,14 @@ const Backup = (() => {
     const done = Sessions.finish("sng", { won: over.won, rank: over.rank, of: over.of, by: by === undefined ? null : bt.names[by], chips: (stacks[HERO] || 0) - Game.STACK,
       status: stacks.map((chips, seat) => ({ seat, chips, rank: outs.find(x => x.seat === seat)?.rank ?? null })).slice(1) });
     SngLog.sync();
+    if (over.won) goalCup();
     return done;
   }
   function endRingSession(by) {
     const s = Sessions.cur("ring");
     if (!s) return null;
     const stacks = [...Ring.stacks], rank = seat => 1 + stacks.filter(x => x > stacks[seat]).length;
+    if (s.sum > 0 && s.hands.length >= Goals.RING_MIN) goalCup();
     return Sessions.finish("ring", { won: stacks[HERO] > 0 && stacks.filter(x => x).length === 1, rank: rank(HERO), of: 6, by: by === undefined || stacks[HERO] ? null : bt.names[by], chips: Number.isFinite(s.sum) ? s.sum : 0,
       status: stacks.map((chips, seat) => ({ seat, chips, rank: rank(seat) })).slice(1) });
   }
@@ -6002,7 +6308,7 @@ const Backup = (() => {
     renderFlop();
     $("flop-drill").scrollTop = 0;
   }
-  const nextFlop = () => state.review ? next() : showFlop(Flop.create(prefs.flopFilter));
+  const nextFlop = () => state.review ? next() : showFlop(Flop.create(goal.theme ? "all" : prefs.flopFilter));
   const openFlop = () => !fl.q || fl.answered || fl.review ? nextFlop() : renderFlop();
 
   function renderFlop() {
@@ -6030,6 +6336,7 @@ const Backup = (() => {
     fl.answered = true;
     fl.shownAt = performance.now();
     if (!state.review) { Flop.record(v); Sessions.drill(v !== "Blunder"); }
+    goalHand({ kind: "flop", ok: v !== "Blunder" });
     const event = PostNotes.record(q, action, v, !!state.review);
     renderStats();
     const deep = Detail.build(q, action);
@@ -6069,7 +6376,12 @@ const Backup = (() => {
     renderTR();
     $("tr-drill").scrollTop = 0;
   }
-  const nextTR = () => state.review ? next() : showTR(TurnRiver.create(prefs.trFilter));
+  const nextTR = () => {
+    if (state.review) return next();
+    if (goal.on && goal.end) return showGoalEnd();
+    showTR(goal.on ? goalQuestion(() => true) : goal.theme ? goalQuestion(goal.theme.ask) : TurnRiver.create(prefs.trFilter));
+    if (goal.on) renderGoalBar();
+  };
   const openTR = () => !tr.q || tr.answered || tr.review ? nextTR() : renderTR();
   const trStack = q => q.stack; // 벳하기 전 유효 스택
   const trNotes = t => [t.fourFlush ? "같은 무늬 4장" : t.flush ? "플러시 가능" : t.flushDraw ? "플러시 드로우" : t.busted ? "플러시 드로우 빗나감" : "",
@@ -6102,6 +6414,9 @@ const Backup = (() => {
     tr.answered = true;
     tr.shownAt = performance.now();
     if (!state.review) { TurnRiver.record(v); Sessions.drill(v !== "Blunder"); }
+    goalHand({ kind: "tr", q, ok: v !== "Blunder", loss: Severity.ofAnswer(q, action, v).evLossBb });
+    const lost = goal.on ? goalLoss(q, action, v) : 0, run = goal.on ? Goals.challenge(lost) : null;
+    if (run) { goal.end = run.end; renderGoalBar(); }
     const event = PostNotes.record(q, action, v, !!state.review);
     renderStats();
     const cells = q.mode === "face"
@@ -6112,12 +6427,12 @@ const Backup = (() => {
     const sev = Severity.ofAnswer(q, action, v);
     // 심각도 배지와 이름이 겹치지 않게, 틀린 답의 제목은 "오답"으로 쓴다
     $("tr-panel").innerHTML = `<div class="verdict ${v}"><b>${v === "Blunder" ? "오답" : v}</b>${v === "Optimal" ? sevHTML("Best") : ""}${deep.type ? `<i class="habit" style="font-style:normal">${deep.type}</i>` : ""}<span>${q.hs.label}</span></div>
-      ${v === "Blunder" ? `<p class="sev-line">${sevHTML(sev.severity)}${sev.evLossBb === null ? "이 실수는 팟 오즈로 손실을 잴 수 없다" : `EV Loss <b>약 ${sev.evLossBb}bb</b>`}</p>` : ""}
+      ${v === "Blunder" ? `<p class="sev-line">${sevHTML(sev.severity)}${sev.evLossBb === null ? (run ? `놓친 콜 이득 <b>약 ${lost}bb</b>로 계산` : "이 실수는 팟 오즈로 손실을 잴 수 없다") : `EV Loss <b>약 ${sev.evLossBb}bb</b>`}</p>` : ""}
       <div class="marks">${TurnRiver.ACTIONS[q.mode].map(a => { const r = TurnRiver.verdictOf(q, a); return `<span class="${r} ${a === action ? "me" : ""}"><b>${TurnRiver.LABEL[a]}</b>${mark[r]}${a === action ? ", 선택" : ""}</span>`; }).join("")}</div>
       ${v === "Optimal" ? `<p class="why">${TurnRiver.explain(q, action)}</p>` : ""}
       <div class="trio">${cells.map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join("")}</div>
       ${deepHTML(deep, false)}
-      ${goRow("data-tr-next", event)}`;
+      ${run ? goalRow(run.why, event) : goRow("data-tr-next", event)}`;
     renderTRStats();
   }
 
@@ -6125,6 +6440,7 @@ const Backup = (() => {
     const b = e.target.closest("button");
     if (b?.dataset.tr) answerTR(b.dataset.tr);
     else if (b && "toLab" in b.dataset) { const q = tr.q; drillToLab({ ...q, stack: trStack(q), mine: q.mode === "face" ? `${q.hero}_vs_${q.villain}:call` : `${q.hero}_RFI:raise`, ...(q.mode === "face" ? { filter: q.street === "turn" ? "draw" : "top", bluff: Math.round(TurnRiver.bluffOf(q) * 100) } : {}), range: q.mode === "face" ? `${q.villain}_RFI:raise` : `${q.villain}_vs_${q.hero}:call` }); }
+    else if (b && "again" in b.dataset) { if (performance.now() - tr.shownAt > 200) startChallenge(true); }
     else if (b && performance.now() - tr.shownAt > 200) nextTR();
   });
   $("tr-filter").innerHTML = [["all", "전체"], ...Object.entries(TurnRiver.SCENES)].map(([id, name]) => `<option value="${id}">${name}</option>`).join("");
