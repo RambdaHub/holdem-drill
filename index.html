@@ -283,6 +283,9 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .seat.hero{background:var(--ink);color:#1b1320;box-shadow:none;width:auto;padding:0 16px;height:32px;display:block;line-height:32px;white-space:nowrap}
 .bet{position:absolute;translate:-50% -50%;display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;white-space:nowrap}
 .bet i{width:14px;height:14px;border-radius:50%;background:#e9dff0;border:3px dashed #8d5fa3}
+/* 드릴에서 맨 위 자리의 칩은 자리와 보드 카드 사이에 둔다. 낮은 테이블은 그 틈이 없어 자리 오른쪽에 그대로 둔다. */
+@media(min-height:691px){@container (min-height:255px){.bet.mid{left:50%!important;top:20.4%!important}}}
+@media(max-height:690px){@container (min-height:300px){.bet.mid{left:50%!important;top:18.4%!important}}}
 .bet.big i{background:#ffd5dc;border-color:var(--raise)}
 .btn-d{position:absolute;translate:-50% -50%;width:22px;height:22px;border-radius:50%;background:#fff;color:#1b1320;font-size:13px;font-weight:700;display:grid;place-items:center}
 .pot{position:absolute;left:50%;top:33%;translate:-50% -50%;font-size:14px;color:#e2d3ea;white-space:nowrap}
@@ -6551,7 +6554,7 @@ window.NutLabWeekly = (() => {
     P.forEach((p, i) => {
       const slot = (i - me + 6) % 6, foe = p === q.villain;
       html += `<div class="seat ${slot === 0 ? "hero" : foe ? "" : "out"}" style="${at(SEATS[slot])}">${slot === 0 ? `${p} · ${q.ip ? "IP" : "OOP"}` : `${p}<small>${foe ? "Call" : "Fold"}</small>`}</div>`;
-      if (foe && q.ip) html += `<div class="bet" style="${at(BT_BETS[slot])}">Check</div>`;
+      if (foe && q.ip) html += `<div class="bet${slot === 3 ? " mid" : ""}" style="${at(BT_BETS[slot])}">Check</div>`;
       if (p === "BTN") html += `<div class="btn-d" style="${at(BT_DEALER[slot])}" aria-label="딜러 버튼">D</div>`;
     });
     $("flop-table").innerHTML = html + `<div class="hand deal">${q.hole.map(cardHTML).join("")}</div>`;
@@ -6628,7 +6631,7 @@ window.NutLabWeekly = (() => {
     P.forEach((p, i) => {
       const slot = (i - me + 6) % 6, foe = p === q.villain;
       html += `<div class="seat ${slot === 0 ? "hero" : foe ? (face ? "open" : "") : "out"}" style="${at(SEATS[slot])}">${slot === 0 ? `${p} · ${q.ip ? "IP" : "OOP"}` : `${p}<small>${foe ? (face ? "Bet" : q.ip ? "Check" : "To act") : "Fold"}</small>`}</div>`;
-      if (foe && face) html += `<div class="bet big" style="${at({ 1: [17, 52], 5: [83, 52] }[slot] || BT_BETS[slot])}"><i></i>${q.bet}</div>`;
+      if (foe && face) html += `<div class="bet big${slot === 3 ? " mid" : ""}" style="${at({ 1: [17, 52], 5: [83, 52] }[slot] || BT_BETS[slot])}"><i></i>${q.bet}</div>`;
       if (p === "BTN") html += `<div class="btn-d" style="${at(BT_DEALER[slot])}" aria-label="딜러 버튼">D</div>`;
     });
     $("tr-table").innerHTML = html + `<div class="hand deal">${q.hole.map(cardHTML).join("")}</div>`;
